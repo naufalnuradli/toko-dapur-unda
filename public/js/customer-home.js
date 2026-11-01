@@ -2,19 +2,51 @@ const searchInputs = [...document.querySelectorAll('[data-product-search]')];
 const categoryButtons = [...document.querySelectorAll('[data-category]')];
 const productCards = [...document.querySelectorAll('[data-product-card]')];
 const emptyState = document.querySelector('[data-empty-state]');
+const entranceElements = [
+    ...document.querySelectorAll('.site-header, .hero, .catalog-tools, .product-card'),
+];
 
 let activeCategory = 'all';
 let searchTerm = '';
+
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && entranceElements.length > 0) {
+    const pendingEntranceAnimations = new Set(entranceElements);
+    const finishEntranceAnimation = (event) => {
+        if (event.animationName !== 'homepage-fade-up') {
+            return;
+        }
+
+        pendingEntranceAnimations.delete(event.currentTarget);
+
+        if (pendingEntranceAnimations.size === 0) {
+            document.body.classList.remove('homepage-entrance');
+        }
+    };
+
+    entranceElements.forEach((element) => {
+        element.addEventListener('animationend', finishEntranceAnimation);
+        element.addEventListener('animationcancel', finishEntranceAnimation);
+    });
+
+    document.body.classList.add('homepage-entrance');
+}
 
 function filterProducts() {
     let visibleProducts = 0;
 
     productCards.forEach((card) => {
         const matchesCategory = activeCategory === 'all' || card.dataset.category === activeCategory;
-        const matchesSearch = card.textContent.toLowerCase().includes(searchTerm);
+        const matchesSearch = card.dataset.productName.toLowerCase().includes(searchTerm);
         const isVisible = matchesCategory && matchesSearch;
 
         card.hidden = !isVisible;
+        card.inert = !isVisible;
+
+        if (isVisible) {
+            card.removeAttribute('aria-hidden');
+        } else {
+            card.setAttribute('aria-hidden', 'true');
+        }
 
         if (isVisible) {
             visibleProducts += 1;

@@ -81,7 +81,7 @@
 
             <section class="product-grid" aria-label="Katalog roti">
                 @foreach ($products as $product)
-                    <article class="product-card" data-product-card data-category="{{ $product['filter'] }}">
+                    <article class="product-card" data-product-card data-category="{{ $product['filter'] }}" data-product-name="{{ $product['name'] }}">
                         <div class="product-image">
                             <img src="{{ asset('images/homepage/' . $product['image']) }}" alt="{{ $product['name'] }}" loading="lazy">
                             <span class="stock-badge {{ str_starts_with($product['stock'], 'Sisa') ? 'stock-low' : '' }}">

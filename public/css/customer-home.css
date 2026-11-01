@@ -38,6 +38,57 @@ a {
     text-decoration: none;
 }
 
+@keyframes homepage-fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+body.homepage-entrance .site-header,
+body.homepage-entrance .hero,
+body.homepage-entrance .catalog-tools,
+body.homepage-entrance .product-card {
+    animation: homepage-fade-up 420ms ease-out both;
+}
+
+body.homepage-entrance .hero {
+    animation-delay: 70ms;
+}
+
+body.homepage-entrance .catalog-tools {
+    animation-delay: 140ms;
+}
+
+body.homepage-entrance .product-card:nth-child(1) {
+    animation-delay: 200ms;
+}
+
+body.homepage-entrance .product-card:nth-child(2) {
+    animation-delay: 250ms;
+}
+
+body.homepage-entrance .product-card:nth-child(3) {
+    animation-delay: 300ms;
+}
+
+body.homepage-entrance .product-card:nth-child(4) {
+    animation-delay: 350ms;
+}
+
+body.homepage-entrance .product-card:nth-child(5) {
+    animation-delay: 400ms;
+}
+
+body.homepage-entrance .product-card:nth-child(6) {
+    animation-delay: 450ms;
+}
+
 .site-header {
     position: sticky;
     z-index: 10;
@@ -98,11 +149,26 @@ a {
 }
 
 .nav-link {
+    position: relative;
     padding: 8px 12px;
     color: var(--color-copy);
     font-size: 16px;
     font-weight: 600;
     white-space: nowrap;
+    transition: color 160ms ease;
+}
+
+.nav-link::after {
+    position: absolute;
+    right: 12px;
+    bottom: 3px;
+    left: 12px;
+    height: 1px;
+    background: currentColor;
+    content: "";
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 160ms ease;
 }
 
 .nav-link.is-active {
@@ -311,6 +377,7 @@ a {
     font-weight: 600;
     line-height: 16px;
     white-space: nowrap;
+    transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
 .button-primary {
@@ -357,6 +424,10 @@ a {
     width: 100%;
     height: 100%;
     object-fit: cover;
+}
+
+.product-image > img {
+    transition: transform 240ms ease;
 }
 
 .hero-caption {
@@ -442,6 +513,7 @@ a {
     font-weight: 600;
     line-height: 20px;
     white-space: nowrap;
+    transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
 }
 
 .category-button.is-selected {
@@ -469,10 +541,15 @@ a {
     border-radius: 12px;
     background: #fff;
     box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+    transition: box-shadow 180ms ease, transform 180ms ease;
 }
 
 .product-card[hidden] {
     display: none;
+}
+
+.product-card[inert] {
+    pointer-events: none;
 }
 
 .product-image {
@@ -590,6 +667,58 @@ a {
 .product-actions .button svg {
     width: 10px;
     height: 10px;
+}
+
+.nav-link:focus-visible,
+.category-button:focus-visible,
+.product-actions .button:focus-visible {
+    outline: 2px solid var(--color-action);
+    outline-offset: 3px;
+}
+
+.nav-link:focus-visible::after {
+    transform: scaleX(1);
+}
+
+@media (hover: hover) {
+    .nav-link:hover {
+        color: var(--color-action);
+    }
+
+    .nav-link:hover::after {
+        transform: scaleX(1);
+    }
+
+    .category-button:not(.is-selected):hover {
+        background: var(--color-image-surface);
+        color: var(--color-accent);
+    }
+
+    .category-button.is-selected:hover {
+        background: var(--color-accent);
+        color: var(--color-image-surface);
+    }
+
+    .product-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 18px rgb(39 24 17 / 10%);
+    }
+
+    .product-card:hover .product-image > img {
+        transform: scale(1.035);
+    }
+
+    .product-actions .button-secondary:hover {
+        background: var(--color-image-surface);
+        color: var(--color-accent);
+        box-shadow: 0 2px 6px rgb(39 24 17 / 8%);
+    }
+
+    .product-actions .button-primary:hover {
+        background: var(--color-accent);
+        box-shadow: 0 2px 6px rgb(39 24 17 / 14%);
+        transform: translateY(-1px);
+    }
 }
 
 .empty-state {
@@ -735,6 +864,17 @@ a {
     font-weight: 800;
     letter-spacing: .4px;
     text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }
 
 @media (max-width: 1100px) {
