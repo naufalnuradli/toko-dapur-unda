@@ -9,9 +9,24 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,600&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/customer-home.css') }}">
+    @stack('styles')
+    <script>
+        window.customerProductCatalog = {{ Illuminate\Support\Js::from($products) }};
+        window.customerProductImageBase = {{ Illuminate\Support\Js::from(asset('images/homepage/')) }};
+    </script>
+    <script src="{{ asset('js/customer-cart.js') }}" defer></script>
     <script src="{{ asset('js/customer-home.js') }}" defer></script>
 </head>
 <body>
     @yield('content')
+    <div
+        class="cart-toast"
+        data-cart-toast
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        hidden
+    ></div>
+    @stack('scripts')
 </body>
 </html>

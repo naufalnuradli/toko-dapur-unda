@@ -1,7 +1,8 @@
 const searchInputs = [...document.querySelectorAll('[data-product-search]')];
-const categoryButtons = [...document.querySelectorAll('[data-category]')];
+const categoryButtons = [...document.querySelectorAll('button[data-category]')];
 const productCards = [...document.querySelectorAll('[data-product-card]')];
 const emptyState = document.querySelector('[data-empty-state]');
+const interactiveCardElements = 'a, button, input, select, textarea, [role="button"], [role="link"]';
 const entranceElements = [
     ...document.querySelectorAll('.site-header, .hero, .catalog-tools, .product-card'),
 ];
@@ -30,6 +31,22 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && entranceEl
 
     document.body.classList.add('homepage-entrance');
 }
+
+productCards.forEach((card) => {
+    card.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) {
+            return;
+        }
+
+        document.body.classList.remove('homepage-entrance');
+
+        if (event.target.closest(interactiveCardElements)) {
+            return;
+        }
+
+        window.location.assign(card.dataset.productUrl);
+    });
+});
 
 function filterProducts() {
     let visibleProducts = 0;
