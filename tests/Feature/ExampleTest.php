@@ -34,7 +34,7 @@ class ExampleTest extends TestCase
             ->assertSee('<meta charset="utf-8">', false)
             ->assertSee('© 2026 Toko Dapur Unda. Seluruh hak cipta dilindungi.')
             ->assertSee('Bakery Ordering System <span aria-hidden="true">•</span> Pickup Point', false)
-            ->assertSee('aria-label="Cari roti dan pastry"', false)
+            ->assertDontSee('aria-label="Cari roti dan pastry"', false)
             ->assertSee('aria-label="Cari nama roti"', false)
             ->assertSee('aria-pressed="true"', false)
             ->assertSee('aria-pressed="false"', false)

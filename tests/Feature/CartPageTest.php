@@ -48,6 +48,36 @@ class CartPageTest extends TestCase
         }
     }
 
+    public function test_shared_navigation_renders_on_all_customer_pages_without_header_search(): void
+    {
+        $urls = [
+            route('home'),
+            route('products.show', ['slug' => 'fudgy-brownies']),
+            route('cart.index'),
+            route('login'),
+            route('register'),
+        ];
+
+        foreach ($urls as $url) {
+            $this->get($url)
+                ->assertOk()
+                ->assertSee('class="primary-nav"', false)
+                ->assertSee('class="mobile-bottom-nav"', false)
+                ->assertSee('class="cart-count" data-cart-count hidden', false)
+                ->assertSee('class="notification-button desktop-notification-link"', false)
+                ->assertSee('aria-label="Notifikasi"', false)
+                ->assertSee('aria-label="Menu profil"', false)
+                ->assertSee('href="'.route('home').'#katalog"', false)
+                ->assertSee('href="'.route('home').'#pesanan"', false)
+                ->assertSee('href="'.route('home').'#notifikasi"', false)
+                ->assertDontSee('header-search', false);
+        }
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('data-product-search', false);
+    }
+
     public function test_homepage_cart_buttons_use_catalog_slugs_and_add_one_item(): void
     {
         $response = $this->get(route('home'));

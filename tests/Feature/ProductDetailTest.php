@@ -20,7 +20,10 @@ class ProductDetailTest extends TestCase
     {
         $response = $this->get('/');
 
-        $response->assertOk();
+        $response
+            ->assertOk()
+            ->assertSee('<h2 class="catalog-heading" id="katalog">Katalog</h2>', false)
+            ->assertSee('<section class="product-grid-viewport" aria-label="Katalog roti" tabindex="0">', false);
 
         foreach (ProductCatalog::all() as $product) {
             $response->assertSee(

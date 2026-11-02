@@ -29,7 +29,9 @@
                 </div>
             </section>
 
-            <section class="catalog-tools" id="katalog" aria-label="Filter dan pencarian katalog">
+            <h2 class="catalog-heading" id="katalog">Katalog</h2>
+
+            <section class="catalog-tools" aria-label="Filter dan pencarian katalog">
                 <div class="category-list" role="group" aria-label="Kategori produk">
                     <button class="category-button is-selected" type="button" data-category="all" aria-pressed="true">Semua Roti</button>
                     <button class="category-button" type="button" data-category="roti-manis" aria-pressed="false">Roti Manis</button>
@@ -44,7 +46,8 @@
                 </label>
             </section>
 
-            <section class="product-grid" aria-label="Katalog roti">
+            <section class="product-grid-viewport" aria-label="Katalog roti" tabindex="0">
+                <div class="product-grid">
                 @foreach ($products as $product)
                     <article
                         class="product-card"
@@ -97,7 +100,12 @@
                         </div>
                     </article>
                 @endforeach
+                </div>
             </section>
+            <p class="product-grid-hint" data-product-grid-hint hidden>
+                Geser katalog ke samping untuk melihat produk lainnya
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg>
+            </p>
             <p class="empty-state" data-empty-state hidden>Tidak ada roti yang cocok dengan pencarian.</p>
         </div>
     </main>
