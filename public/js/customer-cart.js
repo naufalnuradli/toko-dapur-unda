@@ -324,7 +324,7 @@ function createCartItem(item) {
 
     const image = document.createElement('img');
     image.className = 'cart-item-image';
-    image.src = `${window.customerProductImageBase.replace(/\/?$/, '/')}${product.image}`;
+    image.src = product.image;
     image.alt = product.name;
     image.loading = 'lazy';
 
@@ -583,7 +583,14 @@ cartItemList?.addEventListener('keydown', (event) => {
 });
 
 checkoutButton?.addEventListener('click', () => {
-    showCartStatus('Checkout belum tersedia. Fitur pemesanan masih dalam tahap pengembangan.');
+    const checkoutUrl = checkoutButton.dataset.checkoutUrl;
+    if (!checkoutUrl) {
+        showCartStatus('Halaman checkout belum tersedia. Silakan coba kembali nanti.');
+
+        return;
+    }
+
+    window.location.assign(checkoutUrl);
 });
 
 window.addEventListener('customer-cart:updated', () => renderCart());

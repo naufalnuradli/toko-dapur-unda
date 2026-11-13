@@ -2,22 +2,48 @@
 
 namespace Tests\Feature;
 
-use App\Support\ProductCatalog;
+use App\Models\Product;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ProductDetailTest extends TestCase
 {
-    public function test_product_catalog_contains_six_products_with_unique_slugs(): void
-    {
-        $products = ProductCatalog::all();
-        $slugs = array_column($products, 'slug');
+    use RefreshDatabase;
 
-        $this->assertSame(6, count($products));
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        foreach ([
+            ['fudgy-brownies', 'Fudgy Brownies', 'Roti Manis', 18000, 12],
+            ['roti-bluder-nuttela', 'Roti Bluder Nuttela', 'Roti Bluder', 24000, 4],
+            ['kopi-oentoenk', 'Kopi oentoenk', 'Minuman', 16500, 10],
+            ['bolu-pandan-almond', 'Bolu Pandan Almond', 'Roti Manis', 22000, 8],
+            ['roti-sarang-lebah', 'Roti Sarang Lebah', 'Pastry', 21000, 6],
+            ['roti-abon', 'Roti Abon', 'Roti Gurih', 19500, 4],
+        ] as [$slug, $name, $category, $price, $stock]) {
+            Product::query()->create([
+                'slug' => $slug,
+                'name' => $name,
+                'category' => $category,
+                'price' => $price,
+                'stock' => $stock,
+            ]);
+        }
+    }
+
+    public function test_product_catalog_is_loaded_from_database_with_unique_slugs(): void
+    {
+        $products = Product::all();
+        $slugs = $products->pluck('slug')->all();
+
+        $this->assertSame(6, $products->count());
         $this->assertSame(count($slugs), count(array_unique($slugs)));
     }
 
     public function test_homepage_links_each_product_card_to_its_detail_page(): void
     {
+        $products = Product::all();
         $response = $this->get('/');
 
         $response
@@ -25,17 +51,17 @@ class ProductDetailTest extends TestCase
             ->assertSee('<h2 class="catalog-heading" id="katalog">Katalog</h2>', false)
             ->assertSee('<section class="product-grid-viewport" aria-label="Katalog roti" tabindex="0">', false);
 
-        foreach (ProductCatalog::all() as $product) {
+        foreach ($products as $product) {
             $response->assertSee(
-                'data-product-url="'.route('products.show', ['slug' => $product['slug']]).'"',
+                'data-product-url="'.route('products.show', ['slug' => $product->slug]).'"',
                 false,
             );
             $response->assertSee(
-                'href="'.route('products.show', ['slug' => $product['slug']]).'"',
+                'href="'.route('products.show', ['slug' => $product->slug]).'"',
                 false,
             );
             $response->assertSee(
-                'aria-label="Lihat detail '.$product['name'].'"',
+                'aria-label="Lihat detail '.$product->name.'"',
                 false,
             );
         }
@@ -53,15 +79,15 @@ class ProductDetailTest extends TestCase
             ->assertDontSee('href="'.route('home').'#katalog">Beranda &amp; Katalog</a>', false);
     }
 
-    public function test_each_product_slug_renders_the_correct_detail_page(): void
+    public function test_each_database_product_renders_the_correct_detail_page(): void
     {
-        foreach (ProductCatalog::all() as $product) {
-            $this->get(route('products.show', ['slug' => $product['slug']]))
+        foreach (Product::all() as $product) {
+            $this->get(route('products.show', ['slug' => $product->slug]))
                 ->assertOk()
-                ->assertSee($product['name'])
-                ->assertSee($product['category'])
-                ->assertSee('Rp '.$product['price'])
-                ->assertSee($product['description']);
+                ->assertSee($product->name)
+                ->assertSee($product->category)
+                ->assertSee('Rp '.number_format($product->price, 0, ',', '.'))
+                ->assertSee('Produk siap diambil di outlet.');
         }
     }
 
@@ -89,13 +115,17 @@ class ProductDetailTest extends TestCase
 
     public function test_product_purchase_controls_are_disabled_when_stock_is_empty(): void
     {
-        $product = ProductCatalog::findBySlug('fudgy-brownies');
-        $this->assertIsArray($product);
-        $product['stock_quantity'] = 0;
+        $product = Product::query()->create([
+            'name' => 'Produk Habis',
+            'slug' => 'produk-habis',
+            'price' => 10000,
+            'stock' => 0,
+            'category' => 'Lainnya',
+        ]);
 
         $response = $this->view('customer.products.show', [
             'product' => $product,
-            'products' => ProductCatalog::all(),
+            'products' => Product::all(),
         ]);
         $normalizedHtml = preg_replace('/\s+/', ' ', (string) $response);
 

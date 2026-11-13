@@ -2,11 +2,36 @@
 
 namespace Tests\Feature;
 
-// use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Models\Product;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        foreach ([
+            ['fudgy-brownies', 'Fudgy Brownies', 18000],
+            ['roti-bluder-nuttela', 'Roti Bluder Nuttela', 24000],
+            ['kopi-oentoenk', 'Kopi oentoenk', 16500],
+            ['bolu-pandan-almond', 'Bolu Pandan Almond', 22000],
+            ['roti-sarang-lebah', 'Roti Sarang Lebah', 21000],
+            ['roti-abon', 'Roti Abon', 19500],
+        ] as [$slug, $name, $price]) {
+            Product::query()->create([
+                'slug' => $slug,
+                'name' => $name,
+                'price' => $price,
+                'stock' => 10,
+                'category' => 'Lainnya',
+            ]);
+        }
+    }
+
     /**
      * A basic test example.
      */

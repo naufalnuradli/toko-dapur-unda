@@ -11,8 +11,18 @@
     <link rel="stylesheet" href="{{ asset('css/customer-home.css') }}">
     @stack('styles')
     <script>
-        window.customerProductCatalog = {{ Illuminate\Support\Js::from($products) }};
-        window.customerProductImageBase = {{ Illuminate\Support\Js::from(asset('images/homepage/')) }};
+        window.customerProductCatalog = {{ Illuminate\Support\Js::from($products->map(fn ($product) => [
+            'slug' => $product->slug,
+            'name' => $product->name,
+            'category' => $product->category,
+            'price' => number_format($product->price, 0, ',', '.'),
+            'stock_quantity' => $product->stock,
+            'image' => $product->image
+                ? (str_starts_with($product->image, 'products/')
+                    ? asset('storage/'.$product->image)
+                    : asset('images/homepage/'.$product->image))
+                : asset('images/homepage/hero-rack.png'),
+        ])->values()) }};
     </script>
     <script src="{{ asset('js/customer-cart.js') }}" defer></script>
     <script src="{{ asset('js/customer-home.js') }}" defer></script>

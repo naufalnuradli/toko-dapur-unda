@@ -4,9 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginCustomerRequest;
 use App\Http\Requests\RegisterCustomerRequest;
+use App\Models\Product;
 use App\Models\User;
 use App\Support\CustomerLoginRateLimiter;
-use App\Support\ProductCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,7 +18,7 @@ class CustomerAuthController extends Controller
     public function loginForm(): View
     {
         return view('customer.auth.login', [
-            'products' => ProductCatalog::all(),
+            'products' => Product::all(),
         ]);
     }
 
@@ -36,16 +36,15 @@ class CustomerAuthController extends Controller
         }
 
         $request->session()->regenerate();
-        $request->session()->forget('url.intended');
         RateLimiter::clear($rateLimitKey);
 
-        return redirect()->route('home');
+        return redirect()->intended(route('home'));
     }
 
     public function create(): View
     {
         return view('customer.auth.register', [
-            'products' => ProductCatalog::all(),
+            'products' => Product::all(),
         ]);
     }
 

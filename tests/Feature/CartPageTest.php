@@ -2,11 +2,27 @@
 
 namespace Tests\Feature;
 
-use App\Support\ProductCatalog;
+use App\Models\Product;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class CartPageTest extends TestCase
 {
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Product::query()->create([
+            'name' => 'Roti Uji',
+            'slug' => 'roti-uji',
+            'price' => 18000,
+            'stock' => 12,
+            'category' => 'Roti Manis',
+        ]);
+    }
+
     public function test_cart_page_renders_shared_layout_and_catalog_data(): void
     {
         $response = $this->get(route('cart.index'));
@@ -22,20 +38,19 @@ class CartPageTest extends TestCase
             ->assertSee('window.customerProductCatalog', false)
             ->assertSee('customer-cart.js')
             ->assertSee('data-cart-checkout', false)
-            ->assertSee('Checkout belum tersedia; pemesanan masih berupa simulasi.')
+            ->assertSee('data-checkout-url="'.route('checkout.show').'"', false)
+            ->assertSee('Pembayaran dan stok akan diverifikasi saat pesanan dibuat.')
             ->assertSee('href="'.route('cart.index').'"', false)
             ->assertSee('Outlet &amp; Jam Operasional', false);
 
-        foreach (ProductCatalog::all() as $product) {
-            $response->assertSee($product['slug']);
-        }
+        $response->assertSee('roti-uji');
     }
 
     public function test_shared_cart_toast_is_rendered_on_customer_pages(): void
     {
         $urls = [
             route('home'),
-            route('products.show', ['slug' => 'fudgy-brownies']),
+            route('products.show', ['slug' => 'roti-uji']),
             route('cart.index'),
         ];
 
@@ -52,7 +67,7 @@ class CartPageTest extends TestCase
     {
         $urls = [
             route('home'),
-            route('products.show', ['slug' => 'fudgy-brownies']),
+            route('products.show', ['slug' => 'roti-uji']),
             route('cart.index'),
             route('login'),
             route('register'),
@@ -84,11 +99,9 @@ class CartPageTest extends TestCase
 
         $response->assertOk();
 
-        foreach (ProductCatalog::all() as $product) {
-            $response
-                ->assertSee('data-cart-add', false)
-                ->assertSee('data-product-slug="'.$product['slug'].'"', false)
-                ->assertSee('data-product-quantity="1"', false);
-        }
+        $response
+            ->assertSee('data-cart-add', false)
+            ->assertSee('data-product-slug="roti-uji"', false)
+            ->assertSee('data-product-quantity="1"', false);
     }
 }

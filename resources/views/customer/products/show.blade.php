@@ -1,6 +1,6 @@
 @extends('layouts.customer')
 
-@section('title', $product['name'] . ' — Dapur Unda')
+@section('title', $product->name . ' — Dapur Unda')
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/customer-product.css') }}">
@@ -14,42 +14,49 @@
             <nav class="product-breadcrumb" aria-label="Breadcrumb">
                 <ol>
                     <li><a href="{{ route('home') }}#katalog">Katalog Produk</a></li>
-                    <li aria-current="page">{{ $product['name'] }}</li>
+                    <li aria-current="page">{{ $product->name }}</li>
                 </ol>
             </nav>
 
             <section class="product-detail-overview" aria-labelledby="product-title">
                 <div class="product-detail-image">
-                    <img src="{{ asset('images/homepage/' . $product['image']) }}" alt="{{ $product['name'] }}">
+                    @php
+                        $imageUrl = $product->image
+                            ? (str_starts_with($product->image, 'products/')
+                                ? asset('storage/'.$product->image)
+                                : asset('images/homepage/'.$product->image))
+                            : asset('images/homepage/hero-rack.png');
+                    @endphp
+                    <img src="{{ $imageUrl }}" alt="{{ $product->name }}">
                 </div>
 
                 <div class="product-detail-summary">
-                    <p class="product-category">{{ $product['category'] }}</p>
-                    <h1 id="product-title">{{ $product['name'] }}</h1>
+                    <p class="product-category">{{ $product->category }}</p>
+                    <h1 id="product-title">{{ $product->name }}</h1>
 
                     <p class="product-detail-price">
                         <span>Harga Satuan</span>
-                        <strong>Rp {{ $product['price'] }}</strong>
+                        <strong>Rp {{ number_format($product->price, 0, ',', '.') }}</strong>
                     </p>
 
-                    <p class="product-detail-description">{{ $product['description'] }}</p>
+                    <p class="product-detail-description">{{ $product->description ?? 'Produk siap diambil di outlet.' }}</p>
 
                     <p class="product-detail-stock">
                         <span class="stock-dot" aria-hidden="true"></span>
-                        <span>{{ $product['stock'] }}</span>
+                        <span>{{ $product->stock < 1 ? 'Stok produk sedang habis.' : ($product->stock < 5 ? 'Sisa ' : 'Stok ') . $product->stock . ' pcs' }}</span>
                     </p>
 
                     <div
                         class="product-purchase-panel"
                         data-product-purchase
-                        data-stock-quantity="{{ $product['stock_quantity'] }}"
-                        data-product-name="{{ $product['name'] }}"
-                        data-product-slug="{{ $product['slug'] }}"
+                        data-stock-quantity="{{ $product->stock }}"
+                        data-product-name="{{ $product->name }}"
+                        data-product-slug="{{ $product->slug }}"
                     >
                         <label for="product-quantity">Jumlah produk</label>
                         <p class="quantity-help" id="quantity-help">
-                            @if ($product['stock_quantity'] > 0)
-                                Pilih 1 hingga {{ $product['stock_quantity'] }} produk.
+                            @if ($product->stock > 0)
+                                Pilih 1 hingga {{ $product->stock }} produk.
                             @else
                                 Stok produk sedang habis.
                             @endif
@@ -62,7 +69,7 @@
                                     type="button"
                                     data-quantity-decrease
                                     aria-label="Kurangi jumlah produk"
-                                    @disabled($product['stock_quantity'] < 1)
+                                    @disabled($product->stock < 1)
                                 >−</button>
                                 <input
                                     id="product-quantity"
@@ -74,25 +81,25 @@
                                     value="1"
                                     role="spinbutton"
                                     aria-valuemin="1"
-                                    aria-valuemax="{{ $product['stock_quantity'] }}"
+                                    aria-valuemax="{{ $product->stock }}"
                                     aria-valuenow="1"
                                     aria-describedby="quantity-help"
                                     data-product-quantity
-                                    @disabled($product['stock_quantity'] < 1)
+                                    @disabled($product->stock < 1)
                                 >
                                 <button
                                     class="product-quantity-button"
                                     type="button"
                                     data-quantity-increase
                                     aria-label="Tambah jumlah produk"
-                                    @disabled($product['stock_quantity'] < 1)
+                                    @disabled($product->stock < 1)
                                 >+</button>
                             </div>
                             <button
                                 class="button button-primary product-add-button"
                                 type="button"
                                 data-add-to-cart
-                                @disabled($product['stock_quantity'] < 1)
+                                @disabled($product->stock < 1)
                             >
                                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
                                 Keranjang
@@ -108,14 +115,14 @@
                 <div class="product-information-grid">
                     <article class="product-information-card">
                         <h3>Deskripsi Produk</h3>
-                        <p>{{ $product['description'] }}</p>
+                        <p>{{ $product->description ?? 'Informasi belum tersedia.' }}</p>
                     </article>
 
                     <article class="product-information-card">
                         <h3>Komposisi</h3>
-                        @if ($product['composition'])
+                        @if ($product->composition)
                             <ul>
-                                @foreach ($product['composition'] as $ingredient)
+                                @foreach ($product->composition as $ingredient)
                                     <li>{{ $ingredient }}</li>
                                 @endforeach
                             </ul>
@@ -126,9 +133,9 @@
 
                     <article class="product-information-card">
                         <h3>Informasi Nutrisi</h3>
-                        @if ($product['nutrition'])
+                        @if ($product->nutrition)
                             <dl class="nutrition-list">
-                                @foreach ($product['nutrition'] as $nutrient => $value)
+                                @foreach ($product->nutrition as $nutrient => $value)
                                     <div>
                                         <dt>{{ $nutrient }}</dt>
                                         <dd>{{ $value }}</dd>
@@ -145,15 +152,15 @@
                         <dl class="additional-information-list">
                             <div>
                                 <dt>Penyimpanan</dt>
-                                <dd>{{ $product['storage'] ?? 'Informasi belum tersedia.' }}</dd>
+                                <dd>{{ $product->storage ?? 'Informasi belum tersedia.' }}</dd>
                             </div>
                             <div>
                                 <dt>Masa konsumsi</dt>
-                                <dd>{{ $product['shelf_life'] ?? 'Informasi belum tersedia.' }}</dd>
+                                <dd>{{ $product->shelf_life ?? 'Informasi belum tersedia.' }}</dd>
                             </div>
                             <div>
                                 <dt>Saran penyajian</dt>
-                                <dd>{{ $product['serving_suggestion'] ?? 'Informasi belum tersedia.' }}</dd>
+                                <dd>{{ $product->serving_suggestion ?? 'Informasi belum tersedia.' }}</dd>
                             </div>
                         </dl>
                     </article>

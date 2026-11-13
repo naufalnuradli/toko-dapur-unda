@@ -55,10 +55,10 @@
                                 <dd data-cart-total-amount>Rp 0</dd>
                             </div>
                         </dl>
-                        <button class="button button-primary cart-checkout-button" type="button" data-cart-checkout>
+                        <button class="button button-primary cart-checkout-button" type="button" data-cart-checkout data-checkout-url="{{ route('checkout.show') }}">
                             Lanjut ke Checkout
                         </button>
-                        <p class="cart-checkout-note">Checkout belum tersedia; pemesanan masih berupa simulasi.</p>
+                        <p class="cart-checkout-note">Pembayaran dan stok akan diverifikasi saat pesanan dibuat.</p>
                     </aside>
                 </div>
             </section>

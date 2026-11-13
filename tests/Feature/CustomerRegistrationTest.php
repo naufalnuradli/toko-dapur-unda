@@ -219,7 +219,7 @@ class CustomerRegistrationTest extends TestCase
 
         $response->assertRedirect(route('login'));
         $user = User::query()->where('email', 'nopal@example.test')->firstOrFail();
-        $this->assertArrayNotHasKey('role', $user->getAttributes());
+        $this->assertSame('customer', $user->role);
         $this->assertArrayNotHasKey('is_admin', $user->getAttributes());
         $this->assertDatabaseCount('users', 1);
     }

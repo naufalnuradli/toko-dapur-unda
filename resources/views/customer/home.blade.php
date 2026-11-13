@@ -34,10 +34,9 @@
             <section class="catalog-tools" aria-label="Filter dan pencarian katalog">
                 <div class="category-list" role="group" aria-label="Kategori produk">
                     <button class="category-button is-selected" type="button" data-category="all" aria-pressed="true">Semua Roti</button>
-                    <button class="category-button" type="button" data-category="roti-manis" aria-pressed="false">Roti Manis</button>
-                    <button class="category-button" type="button" data-category="roti-bluder" aria-pressed="false">Roti Bluder</button>
-                    <button class="category-button" type="button" data-category="roti-varian-lain" aria-pressed="false">Roti Varian Lain</button>
-                    <button class="category-button" type="button" data-category="fudgy-brownies" aria-pressed="false">Fudgy Brownies</button>
+                    @foreach ($products->pluck('category')->filter()->unique()->values() as $category)
+                        <button class="category-button" type="button" data-category="{{ Illuminate\Support\Str::slug($category) }}" aria-pressed="false">{{ $category }}</button>
+                    @endforeach
                 </div>
 
                 <label class="search-field catalog-search">
@@ -52,35 +51,42 @@
                     <article
                         class="product-card"
                         data-product-card
-                        data-category="{{ $product['filter'] }}"
-                        data-product-name="{{ $product['name'] }}"
-                        data-product-url="{{ route('products.show', ['slug' => $product['slug']]) }}"
+                        data-category="{{ Illuminate\Support\Str::slug($product->category) }}"
+                        data-product-name="{{ $product->name }}"
+                        data-product-url="{{ route('products.show', ['slug' => $product->slug]) }}"
                     >
                         <div class="product-image">
-                            <img src="{{ asset('images/homepage/' . $product['image']) }}" alt="{{ $product['name'] }}" loading="lazy">
-                            <span class="stock-badge {{ str_starts_with($product['stock'], 'Sisa') ? 'stock-low' : '' }}">
+                            @php
+                                $imageUrl = $product->image
+                                    ? (str_starts_with($product->image, 'products/')
+                                        ? asset('storage/'.$product->image)
+                                        : asset('images/homepage/'.$product->image))
+                                    : asset('images/homepage/hero-rack.png');
+                            @endphp
+                            <img src="{{ $imageUrl }}" alt="{{ $product->name }}" loading="lazy">
+                            <span class="stock-badge {{ $product->stock < 5 ? 'stock-low' : '' }}">
                                 <span class="stock-dot"></span>
-                                {{ $product['stock'] }}
+                                {{ $product->stock < 1 ? 'Stok habis' : ($product->stock < 5 ? 'Sisa ' : 'Stok ') . $product->stock . ' pcs' }}
                             </span>
                         </div>
 
                         <div class="product-info">
                             <div class="product-copy">
-                                <p class="product-category">{{ $product['category'] }}</p>
-                                <h2 class="product-name">{{ $product['name'] }}</h2>
-                                <p class="product-description">{{ $product['description'] }}</p>
+                                <p class="product-category">{{ $product->category }}</p>
+                                <h2 class="product-name">{{ $product->name }}</h2>
+                                <p class="product-description">{{ $product->description ?? 'Produk siap diambil di outlet.' }}</p>
                             </div>
 
                             <div class="product-price">
                                 <span>Harga Satuan</span>
-                                <strong>Rp {{ $product['price'] }}</strong>
+                                <strong>Rp {{ number_format($product->price, 0, ',', '.') }}</strong>
                             </div>
 
                             <div class="product-actions">
                                 <a
                                     class="button button-secondary"
-                                    href="{{ route('products.show', ['slug' => $product['slug']]) }}"
-                                    aria-label="Lihat detail {{ $product['name'] }}"
+                                    href="{{ route('products.show', ['slug' => $product->slug]) }}"
+                                    aria-label="Lihat detail {{ $product->name }}"
                                 >
                                     Lihat Detail
                                 </a>
@@ -88,10 +94,10 @@
                                     class="button button-primary"
                                     type="button"
                                     data-cart-add
-                                    data-product-slug="{{ $product['slug'] }}"
-                                    data-product-name="{{ $product['name'] }}"
+                                    data-product-slug="{{ $product->slug }}"
+                                    data-product-name="{{ $product->name }}"
                                     data-product-quantity="1"
-                                    aria-label="Tambah {{ $product['name'] }} ke keranjang"
+                                    aria-label="Tambah {{ $product->name }} ke keranjang"
                                 >
                                     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
                                     Keranjang

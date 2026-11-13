@@ -1,0 +1,192 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\UpdateAdminOrderRequest;
+use App\Models\Order;
+use App\Services\OrderStockService;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+
+class OrderController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $filters = Validator::make($request->query(), [
+            'status' => ['nullable', 'string', 'in:awaiting_payment,awaiting_processing,packaged,ready_for_pickup,completed,cancelled'],
+            'payment_method' => ['nullable', 'string', 'in:qris,bri_va,cash'],
+            'date' => ['nullable', 'date_format:Y-m-d'],
+            'search' => ['nullable', 'string', 'max:100'],
+        ])->validate();
+
+        $status = $filters['status'] ?? null;
+        $paymentMethod = $filters['payment_method'] ?? null;
+        $date = $filters['date'] ?? null;
+        $search = trim($filters['search'] ?? '');
+
+        $ordersQuery = Order::query()->with('items');
+
+        if ($status !== null) {
+            $ordersQuery->where('order_status', $status);
+        }
+
+        if ($paymentMethod !== null) {
+            $ordersQuery->where('payment_method', $paymentMethod);
+        }
+
+        if ($date !== null) {
+            $localDate = CarbonImmutable::createFromFormat('!Y-m-d', $date, 'Asia/Jakarta');
+            $start = $localDate->setTimezone(config('app.timezone'));
+            $end = $localDate->addDay()->setTimezone(config('app.timezone'));
+
+            $ordersQuery
+                ->where('created_at', '>=', $start)
+                ->where('created_at', '<', $end);
+        }
+
+        if ($search !== '') {
+            $ordersQuery->where(function ($query) use ($search): void {
+                $query->where('customer_name', 'like', "%{$search}%")
+                    ->orWhere('customer_whatsapp', 'like', "%{$search}%");
+
+                if (preg_match('/^\d+$/', $search) === 1) {
+                    $query->orWhere('id', (int) $search);
+                }
+            });
+        }
+
+        $orders = $ordersQuery->latest()->paginate(10)->withQueryString();
+
+        $statusCounts = Order::query()
+            ->select('order_status', DB::raw('COUNT(*) as aggregate'))
+            ->groupBy('order_status')
+            ->pluck('aggregate', 'order_status');
+
+        $statusTabs = collect([
+            [null, 'Semua Pesanan'],
+            [Order::STATUS_AWAITING_PAYMENT, 'Menunggu Pembayaran'],
+            [Order::STATUS_AWAITING_PROCESSING, 'Pesanan Masuk'],
+            [Order::STATUS_PACKAGED, 'Dikemas'],
+            [Order::STATUS_READY_FOR_PICKUP, 'Siap Diambil'],
+            [Order::STATUS_COMPLETED, 'Selesai'],
+            [Order::STATUS_CANCELLED, 'Dibatalkan'],
+        ])->map(fn (array $tab): array => [
+            'status' => $tab[0],
+            'label' => $tab[1],
+            'count' => $tab[0] === null ? Order::query()->count() : (int) $statusCounts->get($tab[0], 0),
+        ])->values();
+
+        return view('admin.orders.index', [
+            'orders' => $orders,
+            'statusTabs' => $statusTabs,
+            'selectedStatus' => $status,
+            'selectedPaymentMethod' => $paymentMethod,
+            'selectedDate' => $date,
+            'search' => $search,
+        ]);
+    }
+
+    public function show(Order $order): View
+    {
+        $order->load('items');
+
+        return view('admin.orders.show', [
+            'order' => $order,
+            'availableTransitions' => $this->availableTransitions($order),
+        ]);
+    }
+
+    public function update(
+        UpdateAdminOrderRequest $request,
+        Order $order,
+        OrderStockService $stock,
+    ): RedirectResponse {
+        $targetStatus = $request->validated('order_status');
+
+        DB::transaction(function () use ($order, $targetStatus, $stock): void {
+            $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+            if (! in_array($targetStatus, $this->availableTransitions($lockedOrder), true)) {
+                throw ValidationException::withMessages([
+                    'order_status' => 'Perubahan status pesanan ini tidak diperbolehkan.',
+                ]);
+            }
+
+            if (
+                $targetStatus === Order::STATUS_COMPLETED
+                && $lockedOrder->payment_status !== Order::PAYMENT_STATUS_PAID
+            ) {
+                throw ValidationException::withMessages([
+                    'order_status' => 'Pesanan hanya dapat diselesaikan setelah pembayaran dikonfirmasi.',
+                ]);
+            }
+
+            if ($targetStatus === Order::STATUS_CANCELLED) {
+                $stock->restoreReservedStock($lockedOrder);
+            }
+
+            $lockedOrder->order_status = $targetStatus;
+            $lockedOrder->save();
+        }, attempts: 3);
+
+        return redirect()
+            ->route('admin.orders.show', $order)
+            ->with('status', 'Status pesanan berhasil diperbarui.');
+    }
+
+    public function confirmCashPayment(Request $request, Order $order): RedirectResponse
+    {
+        abort_unless($request->user()?->role === 'admin', 403);
+
+        DB::transaction(function () use ($order): void {
+            $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+            if (
+                $lockedOrder->payment_method !== 'cash'
+                || $lockedOrder->payment_status !== Order::PAYMENT_STATUS_UNPAID
+                || $lockedOrder->order_status !== Order::STATUS_READY_FOR_PICKUP
+            ) {
+                throw ValidationException::withMessages([
+                    'payment' => 'Pembayaran tunai hanya dapat dikonfirmasi untuk pesanan siap diambil yang belum dibayar.',
+                ]);
+            }
+
+            $lockedOrder->payment_status = Order::PAYMENT_STATUS_PAID;
+            $lockedOrder->save();
+        }, attempts: 3);
+
+        return redirect()
+            ->route('admin.orders.show', $order)
+            ->with('status', 'Pembayaran tunai berhasil dikonfirmasi.');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function availableTransitions(Order $order): array
+    {
+        if ($order->order_status === Order::STATUS_AWAITING_PROCESSING) {
+            return [Order::STATUS_PACKAGED, Order::STATUS_CANCELLED];
+        }
+
+        if ($order->order_status === Order::STATUS_AWAITING_PAYMENT) {
+            return [Order::STATUS_CANCELLED];
+        }
+
+        if ($order->order_status === Order::STATUS_PACKAGED) {
+            return [Order::STATUS_READY_FOR_PICKUP, Order::STATUS_CANCELLED];
+        }
+
+        if ($order->order_status === Order::STATUS_READY_FOR_PICKUP) {
+            return [Order::STATUS_COMPLETED, Order::STATUS_CANCELLED];
+        }
+
+        return [];
+    }
+}
