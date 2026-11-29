@@ -11,6 +11,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
 
 class CustomerOrderController extends Controller
 {
@@ -68,7 +69,7 @@ class CustomerOrderController extends Controller
 
     public function downloadReceipt(Order $order): Response
     {
-        abort_if($order->user_id !== auth()->id(), 403);
+        abort_if($order->user_id !== auth::id(), 403);
 
         $order->loadMissing(['items', 'user']);
 
