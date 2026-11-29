@@ -48,8 +48,8 @@ class ProductDetailTest extends TestCase
 
         $response
             ->assertOk()
-            ->assertSee('<h2 class="catalog-heading" id="katalog">Katalog</h2>', false)
-            ->assertSee('<section class="product-grid-viewport" aria-label="Katalog roti" tabindex="0">', false);
+            ->assertSee('<h2 class="catalog-heading" id="katalog" data-home-reveal>Katalog</h2>', false)
+            ->assertSee('<section class="product-grid-viewport" aria-label="Katalog roti" tabindex="0" data-home-reveal>', false);
 
         foreach ($products as $product) {
             $response->assertSee(

@@ -24,6 +24,7 @@ Toko Dapur Unda is a Laravel-rendered bakery storefront with a browser-side cart
 
 - Customer storefront pages load product records from the database.
 - Catalog search/filter interactions and responsive shared customer navigation.
+- The homepage includes value propositions, category cards linked to catalog filters, the product catalog, sample testimonial placeholders, and native FAQ accordions. Signed-in customers see their latest unexpired pending Xendit order with a link to resume payment; review cards are placeholders until verified reviews are available.
 - Product quantity controls and a cart UI with quantity, stock, subtotal, and total display.
 - Customer registration, login, and logout using Laravel's web/session authentication. Registration validates and normalizes email and Indonesian WhatsApp numbers; login attempts are rate-limited by normalized email and IP.
 - Cart state stored in browser `localStorage` under `tokoDapurUndaCart`, with entries shaped as `{ "slug": "...", "quantity": 1 }`.

@@ -1,5 +1,4 @@
 const checkoutStorageKey = 'tokoDapurUndaCart';
-const checkoutIdempotencyKeyStorageKey = 'tokoDapurUndaCheckoutKey';
 const checkoutSuccessOrderStorageKey = 'tokoDapurUndaSuccessfulOrder';
 const checkoutForm = document.querySelector('[data-checkout-form]');
 const orderSuccess = document.querySelector('[data-order-success]');
@@ -70,20 +69,105 @@ function readCheckoutItems() {
     return { items, error: '' };
 }
 
-function renderCheckoutItems(items) {
+function getProductUnitPrice(product) {
+    if (!product) {
+        return 0;
+    }
+    if (typeof product.price_amount === 'number' && Number.isFinite(product.price_amount)) {
+        return product.price_amount;
+    }
+    if (typeof product.price === 'number' && Number.isFinite(product.price)) {
+        return product.price;
+    }
+    if (typeof product.price === 'string') {
+        const numeric = Number.parseInt(product.price.replace(/\D/g, ''), 10);
+        return Number.isFinite(numeric) ? numeric : 0;
+    }
+    return 0;
+}
+
+function formatCurrency(amount) {
+    return `Rp ${new Intl.NumberFormat('id-ID').format(amount)}`;
+}
+
+function getSelectedPaymentMethodName() {
+    const selectedInput = document.querySelector('[data-payment-option] input[type="radio"]:checked');
+    if (!selectedInput) {
+        return 'QRIS (Online)';
+    }
+    switch (selectedInput.value) {
+        case 'bri_va':
+            return 'BRI Virtual Account (Online)';
+        case 'cash':
+            return 'Tunai di Kasir (Offline)';
+        case 'qris':
+        default:
+            return 'QRIS (Online)';
+    }
+}
+
+function updateCheckoutSummary() {
+    if (!checkoutForm) {
+        return;
+    }
+
+    const cart = readCheckoutItems();
+    const items = cart.items;
     const itemList = document.querySelector('[data-checkout-items]');
     const emptyMessage = document.querySelector('[data-checkout-empty]');
     const itemCount = document.querySelector('[data-checkout-item-count]');
+    const subtotalDisplay = document.querySelector('[data-checkout-subtotal]');
+    const totalDisplay = document.querySelector('[data-checkout-total]');
+    const methodDisplay = document.querySelector('[data-checkout-selected-method]');
+    const breakdownContainer = document.querySelector('[data-checkout-breakdown]');
     const submitButton = checkoutForm.querySelector('[data-checkout-submit]');
+
+    if (cart.error) {
+        showCheckoutFeedback(cart.error);
+    } else if (items.length === 0) {
+        showCheckoutFeedback('Keranjang kosong. Tambahkan produk sebelum melanjutkan.');
+    } else {
+        showCheckoutFeedback('');
+    }
+
     const totalQuantity = items.reduce((total, item) => total + item.quantity, 0);
 
-    itemCount.textContent = `${items.length} jenis · ${totalQuantity} pcs`;
-    emptyMessage.hidden = items.length > 0;
-    submitButton.disabled = items.length === 0;
+    if (itemCount) {
+        itemCount.textContent = items.length > 0
+            ? `${items.length} jenis · ${totalQuantity} pcs`
+            : '0 item';
+    }
+
+    if (emptyMessage) {
+        emptyMessage.hidden = items.length > 0;
+    }
+
+    if (breakdownContainer) {
+        breakdownContainer.hidden = items.length === 0;
+    }
+
+    if (submitButton) {
+        submitButton.disabled = items.length === 0 || Boolean(cart.error);
+    }
+
+    if (methodDisplay) {
+        methodDisplay.textContent = getSelectedPaymentMethodName();
+    }
+
+    if (!itemList) {
+        return;
+    }
+
     itemList.replaceChildren();
+
+    let totalAmount = 0;
 
     items.forEach((item) => {
         const product = checkoutProductsBySlug.get(item.slug);
+        const unitPrice = getProductUnitPrice(product);
+        const itemSubtotal = unitPrice * item.quantity;
+        totalAmount += itemSubtotal;
+
         const listItem = document.createElement('li');
         listItem.className = 'checkout-summary-item';
 
@@ -100,16 +184,39 @@ function renderCheckoutItems(items) {
         productName.textContent = typeof product?.name === 'string' && product.name.trim() !== ''
             ? product.name
             : 'Produk tidak tersedia';
+
         const quantity = document.createElement('small');
         quantity.textContent = `Jumlah: ${item.quantity} pcs`;
-        const unitPrice = document.createElement('small');
-        unitPrice.textContent = typeof product?.price === 'string' && product.price.trim() !== ''
-            ? `Harga satuan: Rp ${product.price}`
-            : 'Harga diverifikasi saat pesanan dibuat';
-        copy.append(productName, quantity, unitPrice);
+
+        const priceText = document.createElement('small');
+        priceText.textContent = unitPrice > 0
+            ? `Harga satuan: ${formatCurrency(unitPrice)}`
+            : (typeof product?.price === 'string' && product.price.trim() !== ''
+                ? `Harga satuan: Rp ${product.price}`
+                : 'Harga diverifikasi saat pesanan dibuat');
+
+        const subtotalText = document.createElement('small');
+        subtotalText.className = 'checkout-summary-item-subtotal';
+        subtotalText.textContent = unitPrice > 0
+            ? `Subtotal: ${formatCurrency(itemSubtotal)}`
+            : 'Subtotal: -';
+
+        copy.append(productName, quantity, priceText, subtotalText);
         listItem.append(copy);
         itemList.append(listItem);
     });
+
+    if (subtotalDisplay) {
+        subtotalDisplay.textContent = formatCurrency(totalAmount);
+    }
+
+    if (totalDisplay) {
+        totalDisplay.textContent = formatCurrency(totalAmount);
+    }
+}
+
+function renderCheckoutItems(items) {
+    updateCheckoutSummary();
 }
 
 function displayValidationErrors(errors) {
@@ -125,17 +232,6 @@ function displayValidationErrors(errors) {
             element.hidden = element.textContent.length === 0;
         }
     });
-}
-
-function getCheckoutIdempotencyKey() {
-    let key = window.localStorage.getItem(checkoutIdempotencyKeyStorageKey);
-
-    if (!key) {
-        key = window.crypto.randomUUID();
-        window.localStorage.setItem(checkoutIdempotencyKeyStorageKey, key);
-    }
-
-    return key;
 }
 
 function openSnapPayment() {
@@ -177,7 +273,18 @@ document.querySelectorAll('[data-payment-option] input').forEach((input) => {
         document.querySelectorAll('[data-payment-option]').forEach((option) => {
             option.classList.toggle('is-selected', option.querySelector('input').checked);
         });
+        updateCheckoutSummary();
     });
+});
+
+window.addEventListener('storage', (event) => {
+    if (event.key === checkoutStorageKey || event.key === null) {
+        updateCheckoutSummary();
+    }
+});
+
+window.addEventListener('customer-cart:updated', () => {
+    updateCheckoutSummary();
 });
 
 if (orderSuccess) {
@@ -192,7 +299,6 @@ if (orderSuccess) {
     if (isNewlyCreatedOrder) {
         try {
             window.localStorage.removeItem(checkoutStorageKey);
-            window.localStorage.removeItem(checkoutIdempotencyKeyStorageKey);
             window.localStorage.removeItem(checkoutSuccessOrderStorageKey);
             window.dispatchEvent(new Event('customer-cart:updated'));
             showCheckoutFeedback('Keranjang telah dikosongkan setelah pesanan berhasil dibuat.', false);
@@ -206,6 +312,8 @@ if (orderSuccess) {
 
 if (checkoutForm) {
     const cart = readCheckoutItems();
+    let isSubmitting = false;
+
     renderCheckoutItems(cart.items);
 
     if (cart.error) {
@@ -216,6 +324,11 @@ if (checkoutForm) {
 
     checkoutForm.addEventListener('submit', async (event) => {
         event.preventDefault();
+
+        if (isSubmitting) {
+            return;
+        }
+
         displayValidationErrors({});
 
         const currentCart = readCheckoutItems();
@@ -234,6 +347,7 @@ if (checkoutForm) {
             items: currentCart.items,
         };
 
+        isSubmitting = true;
         submitButton.disabled = true;
         showCheckoutFeedback('Pesanan sedang diproses…', false);
 
@@ -245,7 +359,7 @@ if (checkoutForm) {
                     Accept: 'application/json',
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': formData.get('_token'),
-                    'Idempotency-Key': getCheckoutIdempotencyKey(),
+                    'Idempotency-Key': window.crypto.randomUUID(),
                 },
                 body: JSON.stringify(payload),
             });
@@ -267,8 +381,11 @@ if (checkoutForm) {
                 throw new Error('Server tidak mengembalikan nomor pesanan yang valid. Hubungi toko sebelum mencoba lagi.');
             }
 
-            const statusUrl = new URL(checkoutForm.dataset.statusUrl, window.location.origin);
-            statusUrl.searchParams.set('order', String(result.order_id));
+            // Clear cart before navigating away to prevent stale state on back/reload
+            try {
+                window.localStorage.removeItem(checkoutStorageKey);
+                window.dispatchEvent(new Event('customer-cart:updated'));
+            } catch { /* storage unavailable – proceed anyway */ }
 
             if (typeof result.invoice_url === 'string') {
                 const invoiceUrl = new URL(result.invoice_url);
@@ -285,10 +402,18 @@ if (checkoutForm) {
                 return;
             }
 
+            // Redirect to Active Orders page with highlight
+            const ordersUrl = new URL(
+                checkoutForm.dataset.ordersUrl || checkoutForm.dataset.statusUrl,
+                window.location.origin,
+            );
+            ordersUrl.searchParams.set('new_order', String(result.order_id));
+
             window.localStorage.setItem(checkoutSuccessOrderStorageKey, String(result.order_id));
-            window.location.assign(statusUrl.toString());
+            window.location.assign(ordersUrl.toString());
         } catch (error) {
             showCheckoutFeedback(error instanceof Error ? error.message : 'Terjadi kesalahan saat membuat pesanan.');
+            isSubmitting = false;
             submitButton.disabled = false;
         }
     });

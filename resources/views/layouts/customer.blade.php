@@ -16,6 +16,7 @@
             'name' => $product->name,
             'category' => $product->category,
             'price' => number_format($product->price, 0, ',', '.'),
+            'price_amount' => (int) $product->price,
             'stock_quantity' => $product->stock,
             'image' => $product->image
                 ? (str_starts_with($product->image, 'products/')

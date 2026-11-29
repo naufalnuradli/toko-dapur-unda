@@ -27,10 +27,8 @@ class OrderController extends Controller
         $customerId = auth()->id();
         abort_unless($customerId !== null, 401);
 
-        $idempotencyKey = Validator::make(
-            ['key' => $request->header('Idempotency-Key')],
-            ['key' => ['required', 'uuid']],
-        )->validate()['key'];
+        $validated = $request->validated();
+        $idempotencyKey = $validated['idempotency_key'];
 
         $order = Order::query()
             ->where('checkout_idempotency_key', $idempotencyKey)
@@ -40,13 +38,12 @@ class OrderController extends Controller
             return response()->json(['message' => 'Kunci permintaan checkout tidak valid.'], 409);
         }
 
-        if ($order !== null && $order->order_status === Order::STATUS_CANCELLED) {
+        if ($order !== null && $this->isTerminalCheckoutOrder($order)) {
             return response()->json([
-                'message' => 'Pesanan telah dibatalkan. Silakan buat pesanan baru.',
+                'message' => 'Pesanan sebelumnya telah berakhir. Silakan buat pesanan baru.',
             ], 409);
         }
 
-        $validated = $request->validated();
         $cart = Validator::make(
             ['items' => $request->input('items')],
             [
@@ -194,9 +191,9 @@ class OrderController extends Controller
             $isExistingOrder = true;
         }
 
-        if ($order->order_status === Order::STATUS_CANCELLED) {
+        if ($this->isTerminalCheckoutOrder($order)) {
             return response()->json([
-                'message' => 'Pesanan telah dibatalkan. Silakan buat pesanan baru.',
+                'message' => 'Pesanan sebelumnya telah berakhir. Silakan buat pesanan baru.',
             ], 409);
         }
 
@@ -274,5 +271,14 @@ class OrderController extends Controller
             'total_amount' => $order->total_amount,
             'pickup_date' => $order->pickup_date->toDateString(),
         ], $isExistingOrder ? 200 : 201);
+    }
+
+    private function isTerminalCheckoutOrder(Order $order): bool
+    {
+        return $order->order_status === Order::STATUS_CANCELLED
+            || in_array($order->payment_status, [
+                Order::PAYMENT_STATUS_EXPIRED,
+                Order::PAYMENT_STATUS_FAILED,
+            ], true);
     }
 }

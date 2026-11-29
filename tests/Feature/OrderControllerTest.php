@@ -131,6 +131,124 @@ class OrderControllerTest extends TestCase
         ]);
     }
 
+    public function test_new_checkout_with_a_fresh_key_is_allowed_after_a_terminal_order(): void
+    {
+        $customer = User::factory()->create();
+        $terminalStatuses = [
+            [Order::STATUS_CANCELLED, Order::PAYMENT_STATUS_PENDING],
+            [Order::STATUS_AWAITING_PAYMENT, Order::PAYMENT_STATUS_EXPIRED],
+            [Order::STATUS_AWAITING_PAYMENT, Order::PAYMENT_STATUS_FAILED],
+        ];
+
+        $this->mock(XenditService::class, function (MockInterface $mock): void {
+            $mock->shouldNotReceive('createInvoice');
+        });
+
+        foreach ($terminalStatuses as $index => [$orderStatus, $paymentStatus]) {
+            $oldKey = sprintf('00000000-0000-4000-8000-%012d', $index + 1);
+            $newKey = sprintf('00000000-0000-4000-8000-%012d', $index + 10);
+            $product = $this->createProduct('roti-unda-'.$index);
+            $this->createPriorOrder($customer, $oldKey, $orderStatus, $paymentStatus);
+
+            $this->actingAs($customer)
+                ->postJson(
+                    route('checkout.store'),
+                    $this->checkoutPayload($product, 'cash'),
+                    ['Idempotency-Key' => $oldKey],
+                )
+                ->assertStatus(409);
+
+            $this->actingAs($customer)
+                ->postJson(
+                    route('checkout.store'),
+                    $this->checkoutPayload($product, 'cash'),
+                    ['Idempotency-Key' => $newKey],
+                )
+                ->assertCreated();
+
+            $this->assertDatabaseHas('orders', [
+                'checkout_idempotency_key' => $oldKey,
+                'order_status' => $orderStatus,
+                'payment_status' => $paymentStatus,
+            ]);
+            $this->assertDatabaseHas('orders', [
+                'checkout_idempotency_key' => $newKey,
+                'user_id' => $customer->id,
+            ]);
+            $this->assertDatabaseHas('products', [
+                'id' => $product->id,
+                'stock' => 2,
+            ]);
+        }
+
+        $this->assertDatabaseCount('orders', 6);
+    }
+
+    public function test_checkout_rejects_missing_or_invalid_idempotency_keys(): void
+    {
+        $customer = User::factory()->create();
+        $product = $this->createProduct();
+        $payload = $this->checkoutPayload($product, 'cash');
+
+        $this->mock(XenditService::class, function (MockInterface $mock): void {
+            $mock->shouldNotReceive('createInvoice');
+        });
+
+        $this->actingAs($customer)
+            ->postJson(route('checkout.store'), $payload)
+            ->assertStatus(422)
+            ->assertJsonPath('errors.idempotency_key.0', 'Kunci permintaan checkout wajib disertakan.');
+
+        $this->actingAs($customer)
+            ->postJson(route('checkout.store'), $payload, ['Idempotency-Key' => 'stale-checkout-key'])
+            ->assertStatus(422)
+            ->assertJsonPath(
+                'errors.idempotency_key.0',
+                'Kunci permintaan checkout tidak valid. Muat ulang halaman dan coba kembali.',
+            );
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'stock' => 3,
+        ]);
+    }
+
+    public function test_another_customer_cannot_reuse_an_existing_idempotency_key(): void
+    {
+        $customer = User::factory()->create();
+        $otherCustomer = User::factory()->create();
+        $product = $this->createProduct();
+        $checkoutKey = 'b1b8c2f0-8396-43f3-aad9-3a4d39fa8a8b';
+
+        $this->mock(XenditService::class, function (MockInterface $mock): void {
+            $mock->shouldNotReceive('createInvoice');
+        });
+
+        $this->actingAs($customer)
+            ->postJson(
+                route('checkout.store'),
+                $this->checkoutPayload($product, 'cash'),
+                ['Idempotency-Key' => $checkoutKey],
+            )
+            ->assertCreated();
+
+        $this->actingAs($otherCustomer)
+            ->postJson(
+                route('checkout.store'),
+                $this->checkoutPayload($product, 'cash'),
+                ['Idempotency-Key' => $checkoutKey],
+            )
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Kunci permintaan checkout tidak valid.');
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'stock' => 2,
+        ]);
+    }
+
     public function test_xendit_failure_cancels_order_and_restores_stock_for_retry(): void
     {
         $customer = User::factory()->create();
@@ -162,13 +280,34 @@ class OrderControllerTest extends TestCase
         ]);
     }
 
-    private function createProduct(): Product
+    private function createProduct(string $slug = 'roti-unda'): Product
     {
         return Product::query()->create([
             'name' => 'Roti Unda',
-            'slug' => 'roti-unda',
+            'slug' => $slug,
             'price' => 15000,
             'stock' => 3,
+        ]);
+    }
+
+    private function createPriorOrder(
+        User $customer,
+        string $idempotencyKey,
+        string $orderStatus,
+        string $paymentStatus,
+    ): Order {
+        return Order::query()->create([
+            'user_id' => $customer->id,
+            'customer_name' => 'Pelanggan Unda',
+            'customer_whatsapp' => '+6281234567890',
+            'pickup_date' => now()->toDateString(),
+            'pickup_opens_at' => '07:00:00',
+            'pickup_closes_at' => '20:00:00',
+            'payment_method' => 'qris',
+            'order_status' => $orderStatus,
+            'payment_status' => $paymentStatus,
+            'total_amount' => 15000,
+            'checkout_idempotency_key' => $idempotencyKey,
         ]);
     }
 

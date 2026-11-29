@@ -4,16 +4,18 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\CustomerAuthController;
+use App\Http\Controllers\CustomerOrderController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderController;
 use App\Http\Middleware\ThrottleCustomerLogin;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Review;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
-Route::get('/', function () {
-    return view('customer.home', ['products' => Product::all()]);
-})->name('home');
+Route::get('/', HomeController::class)->name('home');
 
 Route::get('/produk/{slug}', function (string $slug) {
     $product = Product::query()->where('slug', $slug)->firstOrFail();
@@ -51,6 +53,12 @@ Route::get('/checkout', function (Request $request) {
 Route::post('/checkout', [OrderController::class, 'store'])
     ->middleware('auth')
     ->name('checkout.store');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/pesanan', [CustomerOrderController::class, 'index'])->name('orders.index');
+    Route::get('/pesanan/{order}/struk', [CustomerOrderController::class, 'downloadReceipt'])->name('orders.receipt');
+    Route::put('/pesanan/{order}/ulasan', [CustomerOrderController::class, 'storeReview'])->name('orders.reviews.store');
+});
 
 Route::middleware('guest')->group(function () {
     Route::get('/register', [CustomerAuthController::class, 'create'])->name('register');

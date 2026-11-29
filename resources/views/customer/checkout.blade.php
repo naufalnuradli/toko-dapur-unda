@@ -128,6 +128,7 @@
                     action="{{ route('checkout.store') }}"
                     data-checkout-form
                     data-status-url="{{ route('checkout.show') }}"
+                    data-orders-url="{{ route('orders.index') }}"
                     novalidate
                 >
                     @csrf
@@ -230,9 +231,25 @@
                         </div>
                         <p class="checkout-summary-empty" data-checkout-empty hidden>Keranjang kosong. Kembali ke katalog untuk memilih produk.</p>
                         <ul class="checkout-summary-items" data-checkout-items></ul>
+
+                        <div class="checkout-summary-breakdown" data-checkout-breakdown>
+                            <div class="checkout-summary-row">
+                                <span>Subtotal produk</span>
+                                <span data-checkout-subtotal>Rp 0</span>
+                            </div>
+                            <div class="checkout-summary-row">
+                                <span>Metode pembayaran</span>
+                                <span data-checkout-selected-method>QRIS (Online)</span>
+                            </div>
+                            <div class="checkout-summary-row">
+                                <span>Biaya penanganan</span>
+                                <span>Gratis (Rp 0)</span>
+                            </div>
+                        </div>
+
                         <div class="checkout-summary-total">
                             <span>Total akhir pembayaran</span>
-                            <strong>Dihitung saat pesanan dibuat</strong>
+                            <strong data-checkout-total>Rp 0</strong>
                         </div>
                         <p class="checkout-summary-note">Harga dan ketersediaan stok akan diverifikasi ulang oleh server. Tidak ada ongkos kirim atau PPN.</p>
                         <p class="checkout-feedback" data-checkout-feedback role="status" aria-live="polite" hidden></p>

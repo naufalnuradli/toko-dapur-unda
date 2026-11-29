@@ -8,7 +8,7 @@
         <nav class="primary-nav" aria-label="Navigasi utama">
             <a @class(['nav-link', 'is-active' => request()->routeIs('home')]) @if (request()->routeIs('home')) aria-current="page" @endif href="{{ route('home') }}">Beranda</a>
             <a class="nav-link" href="{{ route('home') }}#katalog">Katalog</a>
-            <a class="nav-link" href="{{ route('home') }}#pesanan">Pesanan</a>
+            <a @class(['nav-link', 'is-active' => request()->routeIs('orders.*')]) @if (request()->routeIs('orders.*')) aria-current="page" @endif href="{{ route('orders.index') }}">Pesanan</a>
         </nav>
 
         <div class="header-actions">
@@ -74,7 +74,7 @@
         <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><rect x="3" y="4" width="8" height="7" rx="1"></rect><rect x="13" y="4" width="8" height="7" rx="1"></rect><rect x="3" y="13" width="8" height="7" rx="1"></rect><rect x="13" y="13" width="8" height="7" rx="1"></rect></svg>
         <span>Katalog</span>
     </a>
-    <a class="mobile-nav-link" href="{{ route('home') }}#pesanan">
+    <a @class(['mobile-nav-link', 'is-active' => request()->routeIs('orders.*')]) @if (request()->routeIs('orders.*')) aria-current="page" @endif href="{{ route('orders.index') }}">
         <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M4 5h16v15H4zM8 3v4m8-4v4M4 10h16"></path><path d="m9 15 2 2 4-4"></path></svg>
         <span>Pesanan</span>
     </a>

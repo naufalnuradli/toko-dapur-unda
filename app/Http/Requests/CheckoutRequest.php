@@ -36,12 +36,15 @@ class CheckoutRequest extends FormRequest
             }
         }
 
+        $normalized['idempotency_key'] = $this->header('Idempotency-Key');
+
         $this->merge($normalized);
     }
 
     public function rules(): array
     {
         return [
+            'idempotency_key' => ['required', 'uuid'],
             'name' => ['required', 'string', 'max:255'],
             'whatsapp' => [
                 'required',
@@ -59,6 +62,8 @@ class CheckoutRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'idempotency_key.required' => 'Kunci permintaan checkout wajib disertakan.',
+            'idempotency_key.uuid' => 'Kunci permintaan checkout tidak valid. Muat ulang halaman dan coba kembali.',
             'name.required' => 'Nama pemesan wajib diisi.',
             'name.max' => 'Nama pemesan tidak boleh lebih dari 255 karakter.',
             'whatsapp.required' => 'Nomor WhatsApp wajib diisi.',
@@ -74,6 +79,7 @@ class CheckoutRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'idempotency_key' => 'kunci permintaan checkout',
             'name' => 'nama pemesan',
             'whatsapp' => 'nomor WhatsApp',
             'payment_method' => 'metode pembayaran',

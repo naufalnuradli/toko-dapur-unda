@@ -2,6 +2,10 @@
 
 @section('title', 'Beranda & Katalog — Dapur Unda')
 
+@push('styles')
+    @vite('resources/css/app.css')
+@endpush
+
 @section('content')
     @include('components.customer.header')
 
@@ -29,9 +33,12 @@
                 </div>
             </section>
 
-            <h2 class="catalog-heading" id="katalog">Katalog</h2>
+            <x-customer.home.value-propositions />
+            <x-customer.home.featured-categories :categories="$featuredCategories" />
 
-            <section class="catalog-tools" aria-label="Filter dan pencarian katalog">
+            <h2 class="catalog-heading" id="katalog" data-home-reveal>Katalog</h2>
+
+            <section class="catalog-tools" aria-label="Filter dan pencarian katalog" data-home-reveal>
                 <div class="category-list" role="group" aria-label="Kategori produk">
                     <button class="category-button is-selected" type="button" data-category="all" aria-pressed="true">Semua Roti</button>
                     @foreach ($products->pluck('category')->filter()->unique()->values() as $category)
@@ -45,7 +52,7 @@
                 </label>
             </section>
 
-            <section class="product-grid-viewport" aria-label="Katalog roti" tabindex="0">
+            <section class="product-grid-viewport" aria-label="Katalog roti" tabindex="0" data-home-reveal>
                 <div class="product-grid">
                 @foreach ($products as $product)
                     <article
@@ -113,6 +120,13 @@
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg>
             </p>
             <p class="empty-state" data-empty-state hidden>Tidak ada roti yang cocok dengan pencarian.</p>
+
+            @if ($activeOrder)
+                <x-customer.home.active-order :order="$activeOrder" />
+            @endif
+
+            <x-customer.home.testimonials :testimonials="$testimonials" />
+            <x-customer.home.faq />
         </div>
     </main>
 

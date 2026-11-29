@@ -83,7 +83,7 @@ class CartPageTest extends TestCase
                 ->assertSee('aria-label="Notifikasi"', false)
                 ->assertSee('aria-label="Menu profil"', false)
                 ->assertSee('href="'.route('home').'#katalog"', false)
-                ->assertSee('href="'.route('home').'#pesanan"', false)
+                ->assertSee('href="'.route('orders.index').'"', false)
                 ->assertSee('href="'.route('home').'#notifikasi"', false)
                 ->assertDontSee('header-search', false);
         }
