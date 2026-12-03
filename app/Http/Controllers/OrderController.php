@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\CheckoutRequest;
+use App\Models\Notification;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\User;
 use App\Services\OrderStockService;
 use App\Services\XenditService;
 use Illuminate\Database\QueryException;
@@ -175,6 +177,35 @@ class OrderController extends Controller
                     $product = $products->get($item['slug']);
                     $product->stock -= (int) $item['quantity'];
                     $product->save();
+                }
+
+                Notification::query()->create([
+                    'user_id' => $customerId,
+                    'order_id' => $order->id,
+                    'title' => "Pesanan #{$order->id} Berhasil Dibuat",
+                    'message' => $isCashPayment
+                        ? 'Pesanan Anda dengan metode Tunai di Toko (Rp '.number_format($totalAmount, 0, ',', '.').') telah diterima dan masuk antrean outlet.'
+                        : 'Pesanan Anda (Rp '.number_format($totalAmount, 0, ',', '.').') berhasil dibuat. Selesaikan pembayaran Xendit agar pesanan segera diproses.',
+                    'type' => Notification::TYPE_ORDER_CREATED,
+                    'action_url' => '/pesanan',
+                ]);
+
+                $adminIds = User::query()
+                    ->where('role', 'admin')
+                    ->pluck('id');
+
+                $formattedTotal = number_format($totalAmount, 0, ',', '.');
+                $adminOrderUrl = route('admin.orders.show', $order, false);
+
+                foreach ($adminIds as $adminId) {
+                    Notification::query()->create([
+                        'user_id' => $adminId,
+                        'order_id' => $order->id,
+                        'title' => 'Pesanan Baru Masuk',
+                        'message' => "Pesanan baru #{$order->id} dari {$order->customer_name} sebesar Rp {$formattedTotal} menunggu konfirmasi.",
+                        'type' => Notification::TYPE_NEW_ORDER,
+                        'action_url' => $adminOrderUrl,
+                    ]);
                 }
 
                 return $order;

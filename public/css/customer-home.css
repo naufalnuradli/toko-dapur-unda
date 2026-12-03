@@ -378,6 +378,28 @@ body.has-scroll-reveal [data-home-reveal].is-revealed {
     box-shadow: 0 1px 2px rgb(45 30 23 / 4%);
 }
 
+.profile-chip-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    border-radius: 999px;
+    transition: opacity 160ms ease;
+}
+
+.profile-chip-link:hover {
+    opacity: .85;
+}
+
+.profile-chip-link.is-active .profile-name {
+    color: var(--color-action);
+}
+
+.profile-chip-link:focus-visible {
+    outline: 2px solid var(--color-action);
+    outline-offset: 3px;
+}
+
 .mobile-profile-menu,
 .mobile-bottom-nav {
     display: none;

@@ -1,0 +1,284 @@
+/* ==========================================================================
+   Customer Profile Page (Isolated with .du-profile- prefix exclusively)
+   Design System Dapur Unda: #fff8f6, #271811, #57423b, #7f2500, #fff1eb, #fee2d7
+   ========================================================================== */
+
+.du-profile-page {
+    padding: 36px 24px 72px;
+}
+
+.du-profile-shell {
+    width: 100%;
+    max-width: 1040px;
+    margin: 0 auto;
+}
+
+.du-profile-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 24px;
+    margin-bottom: 28px;
+}
+
+.du-profile-eyebrow {
+    margin: 0 0 8px;
+    color: #7f2500;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+}
+
+.du-profile-title {
+    margin: 0;
+    color: #271811;
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: clamp(28px, 4vw, 38px);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.5px;
+}
+
+.du-profile-subtitle {
+    margin: 8px 0 0;
+    color: #57423b;
+    font-size: 14px;
+    line-height: 1.6;
+    max-width: 560px;
+}
+
+.du-profile-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #fff1eb;
+    border: 1px solid #fee2d7;
+    color: #7f2500;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.du-profile-badge-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #9f3c16;
+}
+
+.du-profile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+}
+
+.du-profile-card {
+    background: #ffffff;
+    border: 1px solid #ffeae1;
+    border-radius: 18px;
+    padding: 28px;
+    box-shadow: 0 10px 28px rgba(39, 24, 17, 0.05);
+}
+
+.du-profile-card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding-bottom: 18px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid #fff1eb;
+}
+
+.du-profile-card-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 auto;
+    border-radius: 12px;
+    background: #fff1eb;
+    color: #7f2500;
+}
+
+.du-profile-card-icon-svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.du-profile-card-title {
+    margin: 0;
+    color: #271811;
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.du-profile-card-desc {
+    margin: 4px 0 0;
+    color: #57423b;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.du-profile-alert {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    margin-bottom: 20px;
+    border-radius: 10px;
+    background: #eef8f0;
+    border: 1px solid #bfe3c7;
+    color: #1d5c2e;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.du-profile-alert-icon {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+}
+
+.du-profile-form {
+    display: grid;
+    gap: 18px;
+}
+
+.du-profile-field {
+    display: grid;
+    gap: 7px;
+}
+
+.du-profile-label {
+    color: #271811;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.du-profile-input {
+    width: 100%;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid rgba(127, 37, 0, 0.2);
+    border-radius: 10px;
+    background: #fff8f6;
+    color: #271811;
+    font-size: 14px;
+    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.du-profile-input::placeholder {
+    color: rgba(87, 66, 59, 0.55);
+}
+
+.du-profile-input:focus {
+    outline: none;
+    border-color: #9f3c16;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(159, 60, 22, 0.14);
+}
+
+.du-profile-input-invalid {
+    border-color: #b42318;
+    background: #fffafa;
+}
+
+.du-profile-input-invalid:focus {
+    border-color: #b42318;
+    box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.14);
+}
+
+.du-profile-hint {
+    margin: 0;
+    color: #57423b;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.du-profile-error {
+    margin: 0;
+    color: #b42318;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.du-profile-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-top: 4px;
+}
+
+.du-profile-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 10px;
+    background: #9f3c16;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 160ms ease, transform 120ms ease;
+}
+
+.du-profile-submit:hover {
+    background: #7f2500;
+}
+
+.du-profile-submit:active {
+    transform: translateY(1px);
+}
+
+.du-profile-submit:focus-visible {
+    outline: 2px solid #9f3c16;
+    outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+    .du-profile-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .du-profile-page {
+        padding: 24px 16px 88px;
+    }
+
+    .du-profile-card {
+        padding: 20px;
+        border-radius: 14px;
+    }
+
+    .du-profile-actions {
+        justify-content: stretch;
+    }
+
+    .du-profile-submit {
+        width: 100%;
+    }
+}

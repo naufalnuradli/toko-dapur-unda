@@ -121,7 +121,16 @@ function updateActiveNavigation() {
     const activeLocation = `${window.location.pathname}${window.location.hash}`;
 
     navigationLinks.forEach((link) => {
-        const linkLocation = `${new URL(link.href).pathname}${new URL(link.href).hash}`;
+        if (!link.href) return;
+
+        let parsedUrl;
+        try {
+            parsedUrl = new URL(link.href, window.location.origin);
+        } catch (e) {
+            return;
+        }
+
+        const linkLocation = `${parsedUrl.pathname}${parsedUrl.hash}`;
         const isActive = activeLocation === linkLocation;
 
         link.classList.toggle('is-active', isActive);
@@ -399,15 +408,19 @@ searchInputs.forEach((input) => {
 
 categoryButtons.forEach((button) => {
     button.addEventListener('click', () => {
-        activeCategory = button.dataset.category;
+        const isFeatured = button.hasAttribute('data-featured-category');
+        const isAlreadyActive = activeCategory === button.dataset.category;
+
+        activeCategory = (isFeatured && isAlreadyActive) ? 'all' : button.dataset.category;
+
         categoryButtons.forEach((categoryButton) => {
-            const isSelected = categoryButton === button;
+            const isSelected = categoryButton.dataset.category === activeCategory;
             categoryButton.classList.toggle('is-selected', isSelected);
             categoryButton.setAttribute('aria-pressed', String(isSelected));
         });
         filterProducts();
 
-        if (button.hasAttribute('data-featured-category')) {
+        if (isFeatured) {
             document.getElementById('katalog')?.scrollIntoView({
                 behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
                 block: 'start',

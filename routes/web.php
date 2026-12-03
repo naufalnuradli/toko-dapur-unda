@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminNotificationController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\CustomerAuthController;
+use App\Http\Controllers\CustomerNotificationController;
 use App\Http\Controllers\CustomerOrderController;
+use App\Http\Controllers\CustomerProfileController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderController;
 use App\Http\Middleware\ThrottleCustomerLogin;
@@ -58,6 +61,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/pesanan', [CustomerOrderController::class, 'index'])->name('orders.index');
     Route::get('/pesanan/{order}/struk', [CustomerOrderController::class, 'downloadReceipt'])->name('orders.receipt');
     Route::put('/pesanan/{order}/ulasan', [CustomerOrderController::class, 'storeReview'])->name('orders.reviews.store');
+
+    Route::get('/notifikasi', [CustomerNotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifikasi/read-all', [CustomerNotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
+    Route::post('/notifikasi/{notification}/read', [CustomerNotificationController::class, 'markAsRead'])->name('notifications.read');
+});
+
+Route::middleware(['auth', 'customer'])->group(function () {
+    Route::get('/profil', [CustomerProfileController::class, 'edit'])->name('customer.profile.edit');
+    Route::put('/profil', [CustomerProfileController::class, 'updateProfile'])->name('customer.profile.update');
+    Route::put('/profil/password', [CustomerProfileController::class, 'updatePassword'])->name('customer.profile.password');
 });
 
 Route::middleware('guest')->group(function () {
@@ -87,4 +100,12 @@ Route::prefix('admin')
         Route::post('orders/{order}/cash-payment', [AdminOrderController::class, 'confirmCashPayment'])
             ->name('orders.cash-payment');
         Route::resource('products', AdminProductController::class)->except('show');
+
+        Route::prefix('notifications')
+            ->name('notifications.')
+            ->group(function () {
+                Route::get('/', [AdminNotificationController::class, 'index'])->name('index');
+                Route::post('/read-all', [AdminNotificationController::class, 'markAllAsRead'])->name('read-all');
+                Route::post('/{notification}/read', [AdminNotificationController::class, 'markAsRead'])->name('read');
+            });
     });

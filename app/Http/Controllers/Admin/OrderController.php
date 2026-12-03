@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateAdminOrderRequest;
+use App\Models\Notification;
 use App\Models\Order;
 use App\Services\OrderStockService;
 use Carbon\CarbonImmutable;
@@ -133,6 +134,8 @@ class OrderController extends Controller
 
             $lockedOrder->order_status = $targetStatus;
             $lockedOrder->save();
+
+            $this->notifyCustomerStatusChange($lockedOrder, $targetStatus);
         }, attempts: 3);
 
         return redirect()
@@ -159,6 +162,17 @@ class OrderController extends Controller
 
             $lockedOrder->payment_status = Order::PAYMENT_STATUS_PAID;
             $lockedOrder->save();
+
+            if ($lockedOrder->user_id !== null) {
+                Notification::query()->create([
+                    'user_id' => $lockedOrder->user_id,
+                    'order_id' => $lockedOrder->id,
+                    'title' => "Pembayaran Tunai Pesanan #{$lockedOrder->id} Lunas",
+                    'message' => 'Pembayaran tunai di toko sebesar Rp '.number_format($lockedOrder->total_amount, 0, ',', '.').' telah dikonfirmasi oleh kasir.',
+                    'type' => Notification::TYPE_PAYMENT_CONFIRMED,
+                    'action_url' => '/pesanan',
+                ]);
+            }
         }, attempts: 3);
 
         return redirect()
@@ -188,5 +202,44 @@ class OrderController extends Controller
         }
 
         return [];
+    }
+
+    private function notifyCustomerStatusChange(Order $order, string $targetStatus): void
+    {
+        if ($order->user_id === null) {
+            return;
+        }
+
+        $payload = match ($targetStatus) {
+            Order::STATUS_PACKAGED => [
+                'title' => "Pesanan #{$order->id} Sedang Dikemas",
+                'message' => 'Pesanan sedang dikemas oleh tim dapur.',
+                'type' => Notification::TYPE_ORDER_PACKED,
+            ],
+            Order::STATUS_READY_FOR_PICKUP => [
+                'title' => "Pesanan #{$order->id} Siap Diambil",
+                'message' => 'Pesanan siap diambil di Outlet Dapur Unda Pusat.',
+                'type' => Notification::TYPE_ORDER_READY,
+            ],
+            Order::STATUS_COMPLETED => [
+                'title' => "Pesanan #{$order->id} Selesai",
+                'message' => 'Pesanan selesai. Terima kasih telah berbelanja!',
+                'type' => Notification::TYPE_ORDER_COMPLETED,
+            ],
+            default => null,
+        };
+
+        if ($payload === null) {
+            return;
+        }
+
+        Notification::query()->create([
+            'user_id' => $order->user_id,
+            'order_id' => $order->id,
+            'title' => $payload['title'],
+            'message' => $payload['message'],
+            'type' => $payload['type'],
+            'action_url' => '/pesanan',
+        ]);
     }
 }

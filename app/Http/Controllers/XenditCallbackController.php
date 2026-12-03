@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Notification;
 use App\Models\Order;
 use App\Services\OrderStockService;
 use Illuminate\Http\JsonResponse;
@@ -50,6 +51,17 @@ class XenditCallbackController extends Controller
                     }
 
                     $order->save();
+
+                    if ($order->user_id !== null) {
+                        Notification::query()->create([
+                            'user_id' => $order->user_id,
+                            'order_id' => $order->id,
+                            'title' => "Pembayaran Pesanan #{$order->id} Lunas",
+                            'message' => 'Pembayaran Xendit sebesar Rp '.number_format($order->total_amount, 0, ',', '.').' telah dikonfirmasi. Pesanan Anda segera diproses.',
+                            'type' => Notification::TYPE_PAYMENT_CONFIRMED,
+                            'action_url' => '/pesanan',
+                        ]);
+                    }
                 }
 
                 return $order;
