@@ -11,6 +11,17 @@ class StoreProductRequest extends FormRequest
         return $this->user()?->role === 'admin';
     }
 
+    protected function prepareForValidation(): void
+    {
+        $category = $this->input('category');
+        $newCategory = $this->input('new_category');
+
+        $this->merge([
+            'category' => is_string($category) ? trim($category) : $category,
+            'new_category' => is_string($newCategory) ? trim($newCategory) : $newCategory,
+        ]);
+    }
+
     /**
      * @return array<string, array<int, mixed>>
      */
@@ -21,6 +32,7 @@ class StoreProductRequest extends FormRequest
             'price' => ['required', 'integer', 'min:1'],
             'stock' => ['required', 'integer', 'min:0', 'max:4294967295'],
             'category' => ['required', 'string', 'max:100'],
+            'new_category' => ['nullable', 'required_if:category,__new__', 'string', 'max:100'],
             'image' => [
                 'nullable',
                 'image',
@@ -51,6 +63,9 @@ class StoreProductRequest extends FormRequest
             'category.required' => 'Kategori produk wajib diisi.',
             'category.string' => 'Kategori produk harus berupa teks.',
             'category.max' => 'Kategori produk maksimal 100 karakter.',
+            'new_category.required_if' => 'Nama kategori baru wajib diisi.',
+            'new_category.string' => 'Nama kategori baru harus berupa teks.',
+            'new_category.max' => 'Nama kategori baru maksimal 100 karakter.',
             'image.image' => 'File yang diunggah harus berupa gambar.',
             'image.mimes' => 'Format gambar harus JPG, PNG, atau WebP.',
             'image.extensions' => 'Ekstensi gambar harus JPG, PNG, atau WebP.',

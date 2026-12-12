@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Services\OrderStockService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         $filters = Validator::make($request->query(), [
             'status' => ['nullable', 'string', 'in:awaiting_payment,awaiting_processing,packaged,ready_for_pickup,completed,cancelled'],
@@ -31,7 +32,7 @@ class OrderController extends Controller
         $date = $filters['date'] ?? null;
         $search = trim($filters['search'] ?? '');
 
-        $ordersQuery = Order::query()->with('items');
+        $ordersQuery = Order::query()->with('items.product');
 
         if ($status !== null) {
             $ordersQuery->where('order_status', $status);
@@ -52,12 +53,38 @@ class OrderController extends Controller
         }
 
         if ($search !== '') {
-            $ordersQuery->where(function ($query) use ($search): void {
-                $query->where('customer_name', 'like', "%{$search}%")
-                    ->orWhere('customer_whatsapp', 'like', "%{$search}%");
+            $cleanSearch = ltrim($search, '#');
+            $normalizedCode = strtoupper($cleanSearch);
+            $driver = $ordersQuery->getConnection()->getDriverName();
+            $isUtc = config('app.timezone') === 'UTC';
 
-                if (preg_match('/^\d+$/', $search) === 1) {
-                    $query->orWhere('id', (int) $search);
+            $ordersQuery->where(function ($query) use ($search, $cleanSearch, $normalizedCode, $driver, $isUtc): void {
+                $query->where('customer_name', 'like', "%{$search}%")
+                    ->orWhere('customer_whatsapp', 'like', "%{$search}%")
+                    ->orWhere('midtrans_order_id', 'like', "%{$cleanSearch}%")
+                    ->orWhereHas('user', function ($userQuery) use ($search): void {
+                        $userQuery->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%");
+                    });
+
+                if (preg_match('/^\d+$/', $cleanSearch) === 1) {
+                    $query->orWhere('id', (int) $cleanSearch);
+                } elseif (preg_match('/^(?:ORD-)?(?:\d{4,6}-)?(\d+)$/', $normalizedCode, $matches) === 1) {
+                    $query->orWhere('id', (int) $matches[1]);
+                }
+
+                if ($driver === 'sqlite') {
+                    $createdExpr = $isUtc ? "datetime(created_at, '+7 hours')" : 'created_at';
+                    $query->orWhereRaw(
+                        "('ORD-' || strftime('%Y%m', {$createdExpr}) || '-' || printf('%04d', id)) LIKE ?",
+                        ["%{$normalizedCode}%"]
+                    );
+                } elseif (in_array($driver, ['mysql', 'mariadb'], true)) {
+                    $createdExpr = $isUtc ? 'DATE_ADD(created_at, INTERVAL 7 HOUR)' : 'created_at';
+                    $query->orWhereRaw(
+                        "CONCAT('ORD-', DATE_FORMAT({$createdExpr}, '%Y%m'), '-', LPAD(id, 4, '0')) LIKE ?",
+                        ["%{$normalizedCode}%"]
+                    );
                 }
             });
         }
@@ -83,19 +110,34 @@ class OrderController extends Controller
             'count' => $tab[0] === null ? Order::query()->count() : (int) $statusCounts->get($tab[0], 0),
         ])->values();
 
-        return view('admin.orders.index', [
+        $viewData = [
             'orders' => $orders,
             'statusTabs' => $statusTabs,
             'selectedStatus' => $status,
             'selectedPaymentMethod' => $paymentMethod,
             'selectedDate' => $date,
             'search' => $search,
-        ]);
+            'orderStatusLabels' => $this->orderStatusLabels(),
+            'paymentMethodLabels' => $this->paymentMethodLabels(),
+            'paymentStatusLabels' => $this->paymentStatusLabels(),
+        ];
+
+        if ($request->ajax() || $request->boolean('partial')) {
+            return response()->json([
+                'html' => view('admin.orders.partials.queue-list', $viewData)->render(),
+                'selectedStatus' => $status ?? '',
+                'counts' => $statusTabs->mapWithKeys(fn (array $tab): array => [
+                    (string) ($tab['status'] ?? '') => $tab['count'],
+                ])->all(),
+            ]);
+        }
+
+        return view('admin.orders.index', $viewData);
     }
 
     public function show(Order $order): View
     {
-        $order->load('items');
+        $order->load('items.product');
 
         return view('admin.orders.show', [
             'order' => $order,
@@ -181,6 +223,48 @@ class OrderController extends Controller
     }
 
     /**
+     * @return array<string, string>
+     */
+    private function orderStatusLabels(): array
+    {
+        return [
+            Order::STATUS_AWAITING_PAYMENT => 'Menunggu Pembayaran',
+            Order::STATUS_AWAITING_PROCESSING => 'Menunggu Diproses',
+            Order::STATUS_PACKAGED => 'Dikemas',
+            Order::STATUS_READY_FOR_PICKUP => 'Siap Diambil',
+            Order::STATUS_COMPLETED => 'Selesai',
+            Order::STATUS_CANCELLED => 'Dibatalkan',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function paymentMethodLabels(): array
+    {
+        return [
+            'qris' => 'QRIS',
+            'bri_va' => 'Transfer BRI',
+            'cash' => 'Tunai di Toko',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function paymentStatusLabels(): array
+    {
+        return [
+            Order::PAYMENT_STATUS_UNPAID => 'Belum Dibayar',
+            Order::PAYMENT_STATUS_PENDING => 'Menunggu Pembayaran',
+            Order::PAYMENT_STATUS_PAID => 'Lunas',
+            Order::PAYMENT_STATUS_FAILED => 'Gagal',
+            Order::PAYMENT_STATUS_EXPIRED => 'Kedaluwarsa',
+            Order::PAYMENT_STATUS_REFUNDED => 'Dikembalikan',
+        ];
+    }
+
+    /**
      * @return list<string>
      */
     private function availableTransitions(Order $order): array
@@ -239,7 +323,9 @@ class OrderController extends Controller
             'title' => $payload['title'],
             'message' => $payload['message'],
             'type' => $payload['type'],
-            'action_url' => '/pesanan',
+            'action_url' => $targetStatus === Order::STATUS_COMPLETED
+                ? route('orders.show', $order, false)
+                : '/pesanan',
         ]);
     }
 }

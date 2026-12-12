@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#fff8f6">
     <title>@yield('title', 'Dapur Unda — Artisanal Bakery')</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,6 +25,14 @@
                     : asset('images/homepage/'.$product->image))
                 : asset('images/homepage/hero-rack.png'),
         ])->values()) }};
+        window.customerAuthState = {{ Illuminate\Support\Js::from([
+            'isAuthenticated' => auth()->check(),
+            'loginUrl' => route('login'),
+            'cartAddUrl' => route('cart.add'),
+            'ordersUrl' => route('orders.index'),
+            'csrfToken' => csrf_token(),
+        ]) }};
+        window.duActiveOrderModalFlash = {{ Illuminate\Support\Js::from(session('active_order_modal')) }};
     </script>
     <script src="{{ asset('js/customer-cart.js') }}" defer></script>
     <script src="{{ asset('js/customer-home.js') }}" defer></script>
@@ -38,6 +47,63 @@
         aria-atomic="true"
         hidden
     ></div>
+
+    <div
+        id="guest-login-modal"
+        class="du-guest-modal-backdrop"
+        data-guest-login-modal
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="guest-login-modal-title"
+        hidden
+    >
+        <div class="du-guest-modal-dialog">
+            <div class="du-guest-modal-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                    <polyline points="10 17 15 12 10 7"></polyline>
+                    <line x1="15" y1="12" x2="3" y2="12"></line>
+                </svg>
+            </div>
+            <h2 id="guest-login-modal-title" class="du-guest-modal-title">Silakan Masuk Terlebih Dahulu</h2>
+            <p class="du-guest-modal-desc">Masuk ke akun Anda untuk menambahkan produk ke keranjang dan mulai memesan.</p>
+            <div class="du-guest-modal-actions">
+                <a href="{{ route('login') }}" class="du-guest-modal-btn-primary">Masuk / Login</a>
+                <button type="button" class="du-guest-modal-btn-secondary" data-guest-modal-close>Kembali</button>
+            </div>
+        </div>
+    </div>
+
+    <div
+        id="duActiveOrderModal"
+        class="du-guest-modal-backdrop"
+        data-active-order-modal
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="du-active-order-modal-title"
+        hidden
+    >
+        <div class="du-guest-modal-dialog">
+            <div class="du-guest-modal-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <path d="M16 10a4 4 0 0 1-8 0"></path>
+                </svg>
+            </div>
+            <h2 id="du-active-order-modal-title" class="du-guest-modal-title">Pesanan Sebelumnya Masih Aktif</h2>
+            <p class="du-guest-modal-desc">
+                Anda masih memiliki pesanan aktif
+                <span id="duActiveOrderCode" class="du-active-order-badge"></span>
+                yang sedang berjalan. Selesaikan pesanan ini terlebih dahulu sebelum memesan kembali.
+            </p>
+            <div class="du-guest-modal-actions">
+                <a id="duActiveOrderLink" href="{{ route('orders.index') }}" class="du-guest-modal-btn-primary">Lihat Pesanan</a>
+                <button type="button" class="du-guest-modal-btn-secondary" data-active-order-modal-close>Kembali</button>
+            </div>
+        </div>
+    </div>
+
     @stack('scripts')
 </body>
 </html>

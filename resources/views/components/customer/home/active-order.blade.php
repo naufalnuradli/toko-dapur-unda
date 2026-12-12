@@ -1,20 +1,20 @@
 @props(['order'])
 
-<section id="pesanan" class="my-12 scroll-mt-24 sm:my-16" aria-labelledby="active-order-title" data-home-reveal>
-    <div class="rounded-3xl border border-orange-200 bg-orange-50 p-5 sm:p-8">
+<section id="pesanan" class="landing-section my-12 scroll-mt-24 sm:my-16" aria-labelledby="active-order-title" data-reveal>
+    <div class="du-active-order-card p-5 sm:p-8">
         <div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-800">Pembayaran belum selesai</p>
-                <h2 id="active-order-title" class="mt-2 font-serif text-2xl font-semibold tracking-tight text-stone-900 sm:text-3xl">
+                <p class="du-section-eyebrow">Pembayaran belum selesai</p>
+                <h2 id="active-order-title" class="du-section-title mt-2 font-serif text-2xl font-semibold tracking-tight sm:text-3xl">
                     Pesanan aktif Anda
                 </h2>
-                <p class="mt-2 max-w-xl text-sm leading-6 text-stone-600">
+                <p class="du-section-subtitle mt-2 max-w-xl text-sm leading-6">
                     Lanjutkan pembayaran pesanan ini melalui halaman aman Xendit.
                 </p>
             </div>
 
             <a
-                class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-orange-800 px-5 py-3 text-sm font-bold text-white transition hover:bg-orange-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-900"
+                class="button button-primary min-h-11 shrink-0 px-5 py-3 text-sm font-bold"
                 href="{{ $order->xendit_invoice_url }}"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -28,7 +28,7 @@
             </a>
         </div>
 
-        <dl class="mt-6 grid gap-3 border-t border-orange-200 pt-5 text-sm sm:grid-cols-3">
+        <dl class="du-active-order-meta mt-6 grid gap-3 pt-5 text-sm sm:grid-cols-3">
             <div>
                 <dt class="text-stone-600">Order ID</dt>
                 <dd class="mt-1 font-semibold text-stone-900">#{{ $order->id }}</dd>

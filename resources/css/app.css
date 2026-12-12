@@ -10,3 +10,264 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+
+/* Official Payment Method Logo Badges */
+.du-pay-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    border: 1px solid #edd2c7;
+    border-radius: 6px;
+    padding: 3px 7px;
+    vertical-align: middle;
+    box-sizing: border-box;
+    line-height: 1;
+}
+
+.du-pay-badge img {
+    display: block;
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+}
+
+.du-pay-badge--sm {
+    height: 24px;
+    min-width: 44px;
+    padding: 3px 6px;
+}
+
+.du-pay-badge--md {
+    height: 30px;
+    min-width: 54px;
+    padding: 4px 8px;
+}
+
+.du-pay-badge--lg {
+    height: 38px;
+    min-width: 64px;
+    padding: 5px 10px;
+}
+
+.du-pay-badge--fallback {
+    color: #57423b;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.footer-payments .footer-payment-badge {
+    background: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 6px;
+    padding: 4px 8px;
+    height: 28px;
+    min-width: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Infinite Marquee for Customer Reviews */
+@keyframes duMarqueeLeft {
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+    100% {
+        transform: translate3d(-33.3333%, 0, 0);
+    }
+}
+
+.du-reviews-marquee {
+    overflow: hidden;
+    padding: 8px 0 14px;
+    mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+}
+
+.du-reviews-track {
+    display: flex;
+    align-items: stretch;
+    width: max-content;
+    animation: duMarqueeLeft 24s linear infinite;
+    will-change: transform;
+}
+
+.du-reviews-set {
+    display: flex;
+    align-items: stretch;
+    gap: 18px;
+    padding-right: 18px;
+    flex-shrink: 0;
+}
+
+.du-reviews-marquee:hover .du-reviews-track,
+.du-reviews-marquee:active .du-reviews-track {
+    animation-play-state: paused;
+}
+
+.du-reviews-track .du-testimonial-card {
+    width: 320px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+    .du-reviews-track .du-testimonial-card {
+        width: 270px;
+    }
+}
+
+/* Product Card Hover Image Zoom & Lift */
+.product-card .product-image {
+    overflow: hidden;
+}
+
+.product-card .product-image > img {
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+    .product-card:not(.du-product-card--out-of-stock):hover,
+    .product-card.du-reveal.is-visible:not(.du-product-card--out-of-stock):hover,
+    html.js-reveal-ready .product-card.is-revealed:not(.du-product-card--out-of-stock):hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 24px rgba(127, 37, 0, 0.1);
+    }
+
+    .product-card:not(.du-product-card--out-of-stock):hover .product-image > img {
+        transform: scale(1.06);
+    }
+}
+
+/* Staggered Scroll Reveal */
+.du-reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.du-reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Navbar Cart Badge Pop / Bounce */
+@keyframes duCartPop {
+    0% {
+        transform: scale(1);
+    }
+    40% {
+        transform: scale(1.38);
+    }
+    75% {
+        transform: scale(0.92);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+.du-cart-pop {
+    animation: duCartPop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Seamless Hero Advantage Ticker Strip */
+@keyframes duTickerScroll {
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+    100% {
+        transform: translate3d(-33.3333%, 0, 0);
+    }
+}
+
+.du-ticker-strip {
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    overflow: hidden;
+    background: #7f2500;
+    color: #fff8f6;
+    border-top: 1px solid rgba(255, 248, 246, 0.16);
+    border-bottom: 1px solid rgba(255, 248, 246, 0.16);
+    padding: 11px 0;
+    user-select: none;
+}
+
+.du-ticker-track {
+    display: flex;
+    width: max-content;
+    align-items: center;
+    gap: 36px;
+    padding-right: 36px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    animation: duTickerScroll 26s linear infinite;
+    will-change: transform;
+}
+
+.du-ticker-track span {
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.du-ticker-strip:hover .du-ticker-track {
+    animation-play-state: paused;
+}
+
+@media (max-width: 768px) {
+    .du-ticker-strip {
+        padding: 9px 0;
+    }
+
+    .du-ticker-track {
+        font-size: 0.78rem;
+        gap: 26px;
+        padding-right: 26px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .du-reviews-marquee {
+        overflow-x: auto;
+        mask-image: none;
+        -webkit-mask-image: none;
+    }
+
+    .du-reviews-track {
+        animation: none;
+    }
+
+    .du-reveal,
+    .du-reveal.is-visible {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+
+    .product-card .product-image > img {
+        transition: none;
+    }
+
+    .product-card:hover .product-image > img {
+        transform: none;
+    }
+
+    .du-cart-pop {
+        animation: none;
+    }
+
+    .du-ticker-strip {
+        overflow-x: auto;
+    }
+
+    .du-ticker-track {
+        animation: none;
+        padding-inline: 16px;
+    }
+}

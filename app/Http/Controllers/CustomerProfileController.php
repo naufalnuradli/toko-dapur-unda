@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
 use App\Models\Product;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -15,10 +17,77 @@ class CustomerProfileController extends Controller
 {
     public function edit(Request $request): View
     {
+        $user = $request->user();
+
+        $activeOrder = Order::query()
+            ->where('user_id', $user->id)
+            ->whereIn('order_status', [
+                Order::STATUS_AWAITING_PAYMENT,
+                Order::STATUS_AWAITING_PROCESSING,
+                Order::STATUS_PACKAGED,
+                Order::STATUS_READY_FOR_PICKUP,
+            ])
+            ->where(function ($query): void {
+                $query
+                    ->where('order_status', '!=', Order::STATUS_AWAITING_PAYMENT)
+                    ->orWhere(function ($query): void {
+                        $query
+                            ->where('payment_status', Order::PAYMENT_STATUS_PENDING)
+                            ->where(function ($query): void {
+                                $query
+                                    ->whereNull('payment_expires_at')
+                                    ->orWhere('payment_expires_at', '>', now());
+                            });
+                    });
+            })
+            ->latest()
+            ->first();
+
+        $completedOrdersCount = Order::query()
+            ->where('user_id', $user->id)
+            ->where('order_status', Order::STATUS_COMPLETED)
+            ->count();
+
+        $words = preg_split('/\s+/u', trim((string) $user->name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $initials = '';
+        foreach (array_slice($words, 0, 2) as $word) {
+            $initials .= mb_strtoupper(mb_substr($word, 0, 1));
+        }
+
         return view('customer.profile', [
-            'user' => $request->user(),
+            'user' => $user,
             'products' => Product::all(),
+            'activeOrder' => $activeOrder,
+            'completedOrdersCount' => $completedOrdersCount,
+            'userInitials' => $initials !== '' ? $initials : 'DU',
         ]);
+    }
+
+    public function updateAvatar(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'avatar.required' => 'Silakan pilih foto profil terlebih dahulu.',
+            'avatar.image' => 'File yang diunggah harus berupa gambar.',
+            'avatar.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
+            'avatar.max' => 'Ukuran foto maksimal 2 MB.',
+        ]);
+
+        $user = $request->user();
+        $newPath = $request->file('avatar')->store('avatars', 'public');
+
+        if ($user->avatar && Storage::disk('public')->exists($user->avatar)) {
+            Storage::disk('public')->delete($user->avatar);
+        }
+
+        $user->update([
+            'avatar' => $newPath,
+        ]);
+
+        return redirect()
+            ->route('customer.profile.edit')
+            ->with('avatar_status', 'Foto profil Anda berhasil diperbarui.');
     }
 
     public function updateProfile(Request $request): RedirectResponse

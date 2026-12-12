@@ -182,7 +182,7 @@ class AdminProductManagementTest extends TestCase
             ->delete(route('admin.products.destroy', $product))
             ->assertRedirect(route('admin.products.index'));
 
-        $this->assertDatabaseMissing('products', ['id' => $product->id]);
+        $this->assertSoftDeleted('products', ['id' => $product->id]);
         Storage::disk('public')->assertMissing($imagePath);
     }
 
@@ -199,6 +199,48 @@ class AdminProductManagementTest extends TestCase
             ->assertOk()
             ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
             ->assertDontSee('<script>alert(1)</script>', false);
+    }
+
+    public function test_admin_can_create_product_with_new_category_option(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)
+            ->post(route('admin.products.store'), [
+                'name' => 'Nastar Keju Premium',
+                'price' => '45000',
+                'stock' => '12',
+                'category' => '__new__',
+                'new_category' => 'Kue Kering',
+            ])
+            ->assertRedirect(route('admin.products.index'))
+            ->assertSessionHas('status', 'Produk berhasil ditambahkan.');
+
+        $this->assertDatabaseHas('products', [
+            'name' => 'Nastar Keju Premium',
+            'category' => 'Kue Kering',
+            'price' => 45000,
+            'stock' => 12,
+        ]);
+    }
+
+    public function test_admin_cannot_submit_new_category_option_with_empty_new_category_name(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)
+            ->from(route('admin.products.create'))
+            ->post(route('admin.products.store'), [
+                'name' => 'Kue Tanpa Kategori',
+                'price' => '25000',
+                'stock' => '5',
+                'category' => '__new__',
+                'new_category' => '   ',
+            ])
+            ->assertRedirect(route('admin.products.create'))
+            ->assertSessionHasErrors(['new_category']);
+
+        $this->assertDatabaseMissing('products', ['name' => 'Kue Tanpa Kategori']);
     }
 
     private function createAdmin(): User

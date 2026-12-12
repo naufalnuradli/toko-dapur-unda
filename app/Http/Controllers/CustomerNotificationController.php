@@ -42,7 +42,7 @@ class CustomerNotificationController extends Controller
             return back()->with('status', 'Notifikasi ditandai sudah dibaca.');
         }
 
-        return redirect()->to($notification->action_url ?: route('orders.index'));
+        return redirect()->to($notification->resolveCustomerTargetUrl());
     }
 
     public function markAllAsRead(Request $request): JsonResponse|RedirectResponse

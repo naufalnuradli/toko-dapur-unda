@@ -307,15 +307,15 @@
     }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 768px) {
     .product-detail-main {
         padding-bottom: 32px;
     }
 
     .product-detail-overview {
         grid-template-columns: minmax(0, 1fr);
-        gap: 24px;
-        padding: 18px;
+        gap: 20px;
+        padding: 16px;
     }
 
     .product-detail-image {

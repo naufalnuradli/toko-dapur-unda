@@ -1,0 +1,884 @@
+/* Hover-Expand Desktop Mini Sidebar & Mobile Slide-Over Drawer */
+html,
+body.admin-body {
+    overflow-x: clip;
+}
+
+.admin-workspace,
+.admin-main {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+.admin-sidebar {
+    background: linear-gradient(180deg, #35190f 0%, #26110a 100%);
+    border-right: 1px solid rgba(255, 248, 246, 0.1);
+    box-shadow: 4px 0 20px rgba(38, 17, 10, 0.14);
+    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.28s ease,
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.admin-sidebar-header {
+    display: flex;
+    min-height: 64px;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(255, 248, 246, 0.12);
+}
+
+.admin-sidebar-header .admin-brand {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    border-bottom: 0;
+}
+
+.admin-brand-mark {
+    display: flex;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+}
+
+.admin-brand-copy {
+    display: block;
+    min-width: 0;
+}
+
+.admin-brand-copy strong,
+.admin-brand-copy small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-navigation-link > span.admin-navigation-icon {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+}
+
+.admin-navigation-link > span.admin-navigation-text {
+    width: auto;
+    overflow: hidden;
+    font-size: inherit;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.admin-logout-icon {
+    flex: 0 0 18px;
+}
+
+.admin-logout-text {
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+/* Dark Espresso Sidebar Theme (Isolated from main content) */
+.admin-sidebar .admin-brand-mark {
+    background: #fff8f6;
+    color: #7f2500;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.admin-sidebar .admin-brand strong {
+    color: #fff8f6;
+}
+
+.admin-sidebar .admin-brand small {
+    color: #d7bcb2;
+}
+
+.admin-sidebar .admin-navigation-link {
+    color: #ead5cd;
+    transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.admin-sidebar .admin-navigation-link > span.admin-navigation-icon {
+    color: #d5b3a6;
+    transition: color 0.2s ease;
+}
+
+.admin-sidebar .admin-navigation-link:hover,
+.admin-sidebar .admin-navigation-link:focus-visible {
+    background: rgba(255, 248, 246, 0.09);
+    color: #ffffff;
+    outline: none;
+}
+
+.admin-sidebar .admin-navigation-link:hover > span.admin-navigation-icon,
+.admin-sidebar .admin-navigation-link:focus-visible > span.admin-navigation-icon {
+    color: #ffffff;
+}
+
+.admin-sidebar .admin-navigation-link.is-active,
+.admin-sidebar .admin-navigation-link.active {
+    background: #8c2d08;
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 #f7c59f;
+}
+
+.admin-sidebar .admin-navigation-link.is-active:hover,
+.admin-sidebar .admin-navigation-link.is-active:focus-visible,
+.admin-sidebar .admin-navigation-link.active:hover,
+.admin-sidebar .admin-navigation-link.active:focus-visible {
+    background: #9f350c;
+    color: #ffffff;
+}
+
+.admin-sidebar .admin-navigation-link.is-active > span.admin-navigation-icon,
+.admin-sidebar .admin-navigation-link.active > span.admin-navigation-icon {
+    color: #ffffff;
+}
+
+.admin-sidebar .admin-sidebar-account {
+    border-top: 1px solid rgba(255, 248, 246, 0.12);
+}
+
+.admin-sidebar .admin-account-card {
+    background: rgba(255, 248, 246, 0.07);
+    border: 1px solid rgba(255, 248, 246, 0.12);
+    color: #fff8f6;
+}
+
+.admin-sidebar .admin-account-card:hover,
+.admin-sidebar .admin-account-card:focus-visible {
+    background: rgba(255, 248, 246, 0.12);
+    border-color: rgba(255, 248, 246, 0.22);
+    outline: none;
+}
+
+.admin-sidebar .admin-account-card.is-active {
+    background: #8c2d08;
+    border-color: rgba(247, 197, 159, 0.45);
+    box-shadow: inset 3px 0 0 #f7c59f;
+}
+
+.admin-sidebar .admin-account-avatar {
+    background: #8c2d08;
+    color: #fff8f6;
+    border: 1px solid rgba(255, 248, 246, 0.2);
+}
+
+.admin-sidebar .admin-account-copy strong {
+    color: #fff8f6;
+}
+
+.admin-sidebar .admin-account-copy small {
+    color: #d7bcb2;
+}
+
+.admin-sidebar .admin-account-card.is-active .admin-account-copy small {
+    color: #f7e4dc;
+}
+
+.admin-sidebar .admin-online-badge {
+    background: rgba(247, 197, 159, 0.18);
+    color: #f7c59f;
+}
+
+.admin-sidebar .admin-account-card.is-active .admin-online-badge {
+    background: rgba(255, 248, 246, 0.2);
+    color: #ffffff;
+}
+
+.admin-sidebar .admin-logout-button {
+    color: #fca5a5;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.admin-sidebar .admin-logout-button:hover,
+.admin-sidebar .admin-logout-button:focus-visible {
+    background: rgba(239, 68, 68, 0.16);
+    color: #fecaca;
+    outline: none;
+}
+
+.admin-mobile-menu-toggle {
+    display: none;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid var(--admin-line);
+    border-radius: 8px;
+    background: #fffaf8;
+    color: #57423b;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.admin-mobile-menu-toggle:hover,
+.admin-mobile-menu-toggle:focus-visible {
+    border-color: #e6bfb0;
+    background: #ffe8dc;
+    color: #7f2500;
+    outline: none;
+}
+
+.admin-mobile-menu-toggle svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+}
+
+.admin-sidebar-backdrop {
+    display: none;
+}
+
+@media (min-width: 993px) {
+    .admin-workspace {
+        margin-left: 76px;
+    }
+
+    .admin-sidebar {
+        z-index: 40;
+        width: 76px;
+        overflow: hidden;
+        box-shadow: 4px 0 20px rgba(38, 17, 10, 0.14);
+    }
+
+    /* Locked X & Y coordinates for all icons (center axis = 38px) */
+    .admin-sidebar-header {
+        width: 100%;
+        height: 64px;
+        min-height: 64px;
+        justify-content: flex-start;
+        padding: 10px 12px 10px 22px;
+    }
+
+    .admin-sidebar-header .admin-brand {
+        width: 100%;
+        justify-content: flex-start;
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+    }
+
+    .admin-navigation {
+        padding: 12px 10px;
+    }
+
+    .admin-navigation-link {
+        width: 100%;
+        min-height: 38px;
+        justify-content: flex-start;
+        gap: 14px;
+        padding: 0 12px 0 18px;
+        overflow: hidden;
+    }
+
+    .admin-sidebar-account {
+        padding: 12px 10px;
+    }
+
+    .admin-account-card {
+        width: 100%;
+        height: 46px;
+        min-height: 46px;
+        justify-content: flex-start;
+        gap: 10px;
+        padding: 7px 10px 7px 12px;
+        overflow: hidden;
+    }
+
+    .admin-logout-button {
+        width: 100%;
+        min-height: 36px;
+        justify-content: flex-start;
+        gap: 14px;
+        padding: 0 12px 0 19px;
+        overflow: hidden;
+    }
+
+    /* Smooth fade/slide text labels without display: none */
+    .admin-brand-copy,
+    .admin-navigation-text,
+    .admin-account-copy,
+    .admin-logout-text {
+        opacity: 0;
+        max-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        transform: translateX(-6px);
+        pointer-events: none;
+        transition: opacity 0.2s ease,
+            max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+            transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .admin-online-badge {
+        opacity: 0;
+        max-width: 0;
+        margin-left: 0;
+        padding-right: 0;
+        padding-left: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        transform: translateX(-6px);
+        pointer-events: none;
+        transition: opacity 0.2s ease,
+            max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+            transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+            padding 0.24s ease,
+            margin-left 0.24s ease;
+    }
+
+    /* Auto hover-expand on desktop */
+    .admin-sidebar:hover,
+    .admin-sidebar.is-hover-expanded {
+        width: 260px;
+        box-shadow: 10px 0 28px rgba(38, 17, 10, 0.28);
+    }
+
+    .admin-sidebar:hover .admin-brand-copy,
+    .admin-sidebar.is-hover-expanded .admin-brand-copy,
+    .admin-sidebar:hover .admin-navigation-text,
+    .admin-sidebar.is-hover-expanded .admin-navigation-text,
+    .admin-sidebar:hover .admin-account-copy,
+    .admin-sidebar.is-hover-expanded .admin-account-copy,
+    .admin-sidebar:hover .admin-logout-text,
+    .admin-sidebar.is-hover-expanded .admin-logout-text {
+        opacity: 1;
+        max-width: 180px;
+        transform: translateX(0);
+        pointer-events: auto;
+    }
+
+    .admin-sidebar:hover .admin-online-badge,
+    .admin-sidebar.is-hover-expanded .admin-online-badge {
+        opacity: 1;
+        max-width: 60px;
+        margin-left: auto;
+        padding-right: 5px;
+        padding-left: 5px;
+        transform: translateX(0);
+        pointer-events: auto;
+    }
+}
+
+@media (max-width: 992px) {
+    .admin-mobile-menu-toggle {
+        display: inline-flex;
+        width: 40px;
+        height: 40px;
+        flex: 0 0 40px;
+    }
+
+    .admin-topbar {
+        z-index: 30;
+        padding: 0 16px;
+        gap: 12px;
+    }
+
+    .admin-mobile-brand {
+        display: block;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--admin-accent);
+        font-family: var(--admin-font-display);
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .admin-mobile-brand span {
+        margin-left: 5px;
+        color: var(--admin-copy);
+        font-family: var(--admin-font-body);
+        font-size: 9px;
+        font-weight: 600;
+    }
+
+    .du-admin-notif-topbar-group {
+        margin-left: auto;
+        flex-shrink: 0;
+    }
+
+    .admin-sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 50;
+        display: flex;
+        width: 260px;
+        max-width: 82vw;
+        height: 100dvh;
+        flex-direction: column;
+        border-right: 1px solid rgba(255, 248, 246, 0.1);
+        border-bottom: 0;
+        overflow-y: auto;
+        transform: translateX(-100%);
+        box-shadow: 8px 0 28px rgba(38, 17, 10, 0.28);
+    }
+
+    .admin-sidebar .admin-navigation {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 3px;
+        overflow-x: visible;
+        padding: 0 12px;
+    }
+
+    .admin-sidebar .admin-navigation-link {
+        min-height: 36px;
+        padding: 0 10px;
+        font-size: 11.5px;
+    }
+
+    .admin-sidebar .admin-sidebar-account {
+        display: grid;
+    }
+
+    .admin-workspace {
+        margin-left: 0;
+    }
+
+    .admin-sidebar-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 45;
+        display: block;
+        background: rgb(39 24 17 / 42%);
+        backdrop-filter: blur(2px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html.is-mobile-sidebar-open .admin-sidebar {
+        transform: translateX(0);
+    }
+
+    html.is-mobile-sidebar-open .admin-sidebar-backdrop {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    html.is-mobile-sidebar-open body {
+        overflow: hidden;
+    }
+}
+
+/* Global Click-Anywhere Date Picker UX */
+body.admin-body input[type="date"] {
+    position: relative;
+    cursor: pointer;
+}
+
+body.admin-body input[type="date"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+}
+
+/* Mobile Placeholder for Admin Orders Date Filter */
+@media (max-width: 768px) {
+    body.admin-body .admin-order-filter-controls .admin-order-date input[type="date"][value=""]:not(:focus) {
+        color: transparent;
+    }
+
+    body.admin-body .admin-order-filter-controls .admin-order-date input[type="date"][value=""]:not(:focus)::-webkit-datetime-edit {
+        color: transparent;
+    }
+
+    body.admin-body .admin-order-filter-controls .admin-order-date input[type="date"][value=""]:not(:focus)::before {
+        content: attr(placeholder);
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #8c736a;
+        font-weight: 500;
+        pointer-events: none;
+    }
+}
+
+/* Clean Staggered Page-Entrance Animation */
+@keyframes duAdminPageEnter {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.du-admin-page-stage > * {
+    animation: duAdminPageEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+}
+
+.du-admin-page-stage > :nth-child(1) {
+    animation: duAdminPageEnter 0.30s cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+}
+
+.du-admin-page-stage > :nth-child(2) {
+    animation: duAdminPageEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) 55ms both;
+}
+
+.du-admin-page-stage > :nth-child(3) {
+    animation: duAdminPageEnter 0.36s cubic-bezier(0.22, 1, 0.36, 1) 105ms both;
+}
+
+.du-admin-page-stage > :nth-child(n + 4) {
+    animation: duAdminPageEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+}
+
+.du-admin-page-stage.is-animated > :not(.du-admin-lazy-item),
+.du-admin-page-stage > *.is-animated {
+    animation: none;
+    transform: none;
+    opacity: 1;
+}
+
+/* Content-Visibility Optimization for Long Admin Panels & Tables */
+.admin-dashboard-orders-panel,
+.admin-dashboard-stock-panel {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 360px;
+}
+
+.admin-order-table-panel,
+.admin-product-table-panel,
+.du-admin-cust-table-panel,
+.admin-report-table-panel {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 420px;
+}
+
+/* Admin Below-the-Fold Scroll-Triggered Rendering */
+.du-admin-page-stage .du-admin-lazy-item {
+    animation: none;
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+        opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+}
+
+.du-admin-page-stage .du-admin-lazy-item.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.du-admin-page-stage .du-admin-lazy-item.is-settled {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .du-admin-page-stage > *,
+    .du-admin-page-stage .du-admin-lazy-item {
+        animation: none !important;
+        transition: none !important;
+        transform: none !important;
+        opacity: 1 !important;
+    }
+}
+
+/* Mobile Instant Touch & Tactile Press Feedback */
+button,
+a.btn,
+.btn,
+.admin-button,
+[role="button"],
+.admin-navigation-link,
+.admin-account-card,
+.admin-logout-button,
+.admin-mobile-menu-toggle,
+.du-admin-notif-bell-btn,
+.du-admin-notif-dropdown-item,
+.du-admin-notif-btn-read-all,
+.du-admin-notif-btn-single,
+.du-admin-notif-btn-cta,
+.admin-topbar-avatar,
+.admin-filter-chip,
+.admin-order-tab,
+.admin-report-period-tab,
+.admin-icon-button,
+.admin-order-action-button,
+.admin-product-back-btn,
+.admin-report-btn-csv,
+.admin-report-btn-pdf,
+.du-admin-cust-btn,
+.du-admin-cust-wa-btn,
+.du-admin-cust-eye-btn,
+.du-admin-cust-summary-card--interactive,
+.admin-dashboard-panel-action,
+.admin-dashboard-metric-link,
+.admin-dashboard-stock-action {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: rgba(127, 37, 0, 0.14);
+}
+
+@media (hover: none), (max-width: 768px) {
+    button,
+    a.btn,
+    .btn,
+    .admin-button,
+    [role="button"],
+    .admin-navigation-link,
+    .admin-account-card,
+    .admin-logout-button,
+    .admin-mobile-menu-toggle,
+    .du-admin-notif-bell-btn,
+    .du-admin-notif-dropdown-item,
+    .du-admin-notif-btn-read-all,
+    .du-admin-notif-btn-single,
+    .du-admin-notif-btn-cta,
+    .admin-topbar-avatar,
+    .admin-filter-chip,
+    .admin-order-tab,
+    .admin-report-period-tab,
+    .admin-icon-button,
+    .admin-order-action-button,
+    .admin-product-back-btn,
+    .admin-report-btn-csv,
+    .admin-report-btn-pdf,
+    .du-admin-cust-btn,
+    .du-admin-cust-wa-btn,
+    .du-admin-cust-eye-btn,
+    .du-admin-cust-summary-card--interactive,
+    .admin-dashboard-panel-action,
+    .admin-dashboard-metric-link,
+    .admin-dashboard-stock-action {
+        transition:
+            transform 0.08s ease,
+            background-color 0.08s ease,
+            border-color 0.08s ease,
+            color 0.08s ease,
+            box-shadow 0.08s ease;
+    }
+
+    .admin-button-primary:not(:disabled):active,
+    .du-admin-cust-btn-primary:not(:disabled):active,
+    .du-admin-notif-btn-cta:not(:disabled):active,
+    .admin-report-btn-pdf:not(:disabled):active,
+    .admin-order-action-button:not(:disabled):active {
+        background-color: #5e1b00;
+        transform: scale(0.96);
+        box-shadow: 0 2px 6px rgba(127, 37, 0, 0.2);
+    }
+
+    .admin-button:not(.admin-button-primary):not(.admin-button-danger):not(:disabled):active,
+    .admin-filter-chip:not(:disabled):active,
+    .admin-order-tab:not(:disabled):active,
+    .admin-report-period-tab:not(:disabled):active,
+    .admin-mobile-menu-toggle:not(:disabled):active,
+    .du-admin-notif-bell-btn:not(:disabled):active,
+    .admin-icon-button:not(:disabled):active,
+    .admin-product-back-btn:active,
+    .admin-report-btn-csv:not(:disabled):active,
+    .du-admin-cust-btn:not(.du-admin-cust-btn-primary):not(.du-admin-cust-btn-danger):not(.du-admin-cust-btn-success):not(:disabled):active,
+    .du-admin-notif-btn-read-all:not(:disabled):active,
+    .du-admin-notif-btn-single:not(:disabled):active,
+    .admin-dashboard-panel-action:active,
+    .admin-dashboard-stock-action:active {
+        background-color: #f7e4dc;
+        color: #7f2500;
+        border-color: rgba(127, 37, 0, 0.28);
+        transform: scale(0.95);
+    }
+
+    .du-admin-cust-summary-card--interactive:active,
+    .du-admin-notif-dropdown-item:active,
+    .du-admin-notif-card:active,
+    .admin-dashboard-metric-link:active {
+        transform: scale(0.985);
+        background-color: #fff8f6;
+        border-color: rgba(127, 37, 0, 0.28);
+    }
+
+    .admin-sidebar .admin-navigation-link:active,
+    .admin-sidebar .admin-account-card:active,
+    .admin-sidebar .admin-logout-button:active {
+        transform: scale(0.985);
+        background-color: rgba(255, 248, 246, 0.14);
+        border-color: rgba(255, 248, 246, 0.28);
+    }
+
+    button:disabled:active,
+    .admin-button:disabled:active,
+    .admin-button.is-disabled:active,
+    [aria-disabled="true"]:active {
+        transform: none;
+        box-shadow: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-button-primary:not(:disabled):active,
+    .du-admin-cust-btn-primary:not(:disabled):active,
+    .du-admin-notif-btn-cta:not(:disabled):active,
+    .admin-report-btn-pdf:not(:disabled):active,
+    .admin-order-action-button:not(:disabled):active,
+    .admin-button:not(.admin-button-primary):not(.admin-button-danger):not(:disabled):active,
+    .admin-filter-chip:not(:disabled):active,
+    .admin-order-tab:not(:disabled):active,
+    .admin-report-period-tab:not(:disabled):active,
+    .admin-mobile-menu-toggle:not(:disabled):active,
+    .du-admin-notif-bell-btn:not(:disabled):active,
+    .admin-icon-button:not(:disabled):active,
+    .admin-product-back-btn:active,
+    .admin-report-btn-csv:not(:disabled):active,
+    .du-admin-cust-btn:not(.du-admin-cust-btn-primary):not(.du-admin-cust-btn-danger):not(.du-admin-cust-btn-success):not(:disabled):active,
+    .du-admin-notif-btn-read-all:not(:disabled):active,
+    .du-admin-notif-btn-single:not(:disabled):active,
+    .admin-dashboard-panel-action:active,
+    .admin-dashboard-stock-action:active,
+    .du-admin-cust-summary-card--interactive:active,
+    .du-admin-notif-dropdown-item:active,
+    .du-admin-notif-card:active,
+    .admin-dashboard-metric-link:active,
+    .admin-sidebar .admin-navigation-link:active,
+    .admin-sidebar .admin-account-card:active,
+    .admin-sidebar .admin-logout-button:active {
+        transform: none !important;
+        transition: none !important;
+    }
+}
+
+
+/* Official Payment Method Logo Badges */
+.du-pay-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    border: 1px solid #edd2c7;
+    border-radius: 6px;
+    padding: 3px 7px;
+    vertical-align: middle;
+    box-sizing: border-box;
+    line-height: 1;
+}
+
+.du-pay-badge img {
+    display: block;
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+}
+
+.du-pay-badge--sm {
+    height: 24px;
+    min-width: 44px;
+    padding: 3px 6px;
+}
+
+.du-pay-badge--md {
+    height: 30px;
+    min-width: 54px;
+    padding: 4px 8px;
+}
+
+.du-pay-badge--lg {
+    height: 38px;
+    min-width: 64px;
+    padding: 5px 10px;
+}
+
+.du-pay-badge--fallback {
+    color: #57423b;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* Admin Topbar "Lihat Toko" Shortcut Button */
+.du-btn-preview-store {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #7f2500;
+    background: #fff8f6;
+    border: 1.5px solid #edd2c7;
+    border-radius: 8px;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: rgba(127, 37, 0, 0.14);
+}
+
+.du-btn-preview-store svg {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.du-btn-preview-store:hover,
+.du-btn-preview-store:focus-visible {
+    background: #f7e4dc;
+    border-color: #7f2500;
+    color: #7f2500;
+    outline: none;
+}
+
+.du-btn-preview-store:active {
+    background: #f7e4dc;
+    border-color: #7f2500;
+    transform: scale(0.96);
+}
+
+@media (max-width: 768px) {
+    .admin-topbar {
+        padding: 0 12px;
+        gap: 8px;
+    }
+
+    .du-admin-notif-topbar-group {
+        gap: 8px;
+    }
+
+    .du-btn-preview-store {
+        padding: 5px 9px;
+        gap: 5px;
+        font-size: 0.76rem;
+        white-space: nowrap;
+    }
+
+    .du-btn-preview-store svg {
+        width: 13px;
+        height: 13px;
+        flex: 0 0 13px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .du-btn-preview-store:active {
+        transform: none !important;
+        transition: none !important;
+    }
+}

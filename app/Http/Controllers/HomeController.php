@@ -51,16 +51,22 @@ class HomeController extends Controller
                 ->first();
 
         $testimonials = Review::query()
-            ->with(['user', 'order.items'])
+            ->with(['user:id,name,avatar', 'order.items'])
             ->forCompletedOrders()
-            ->latest()
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
             ->limit(3)
             ->get();
+
+        $activeCustomerOrder = ($customer !== null && $customer->role !== 'admin')
+            ? Order::activeForUser($customer->id)
+            : null;
 
         return view('customer.home', [
             'products' => $products,
             'featuredCategories' => $featuredCategories,
             'activeOrder' => $activeOrder,
+            'activeCustomerOrder' => $activeCustomerOrder,
             'testimonials' => $testimonials,
         ]);
     }

@@ -12,7 +12,13 @@
     <main class="page-main cart-page-main">
         <div class="main-content">
             <nav class="cart-breadcrumb" aria-label="Breadcrumb">
-                <a href="{{ route('home') }}#katalog">Kembali ke katalog</a>
+                <a href="{{ route('home') }}#katalog" class="cart-back-link">
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"
+                        aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                    <span>Kembali ke Katalog</span>
+                </a>
             </nav>
 
             <div class="cart-page-heading">
@@ -27,11 +33,16 @@
 
                 <div class="cart-empty-state" data-cart-empty hidden>
                     <span class="cart-empty-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
+                        <svg viewBox="0 0 24 24">
+                            <path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 8H6"></path>
+                            <circle cx="10" cy="20" r="1"></circle>
+                            <circle cx="18" cy="20" r="1"></circle>
+                        </svg>
                     </span>
                     <h2>Keranjang Anda masih kosong</h2>
                     <p>Pilih roti dan kudapan favorit untuk mulai mengisi keranjang.</p>
-                    <a class="button button-primary cart-return-button" href="{{ route('home') }}#katalog">Kembali ke Katalog</a>
+                    <a class="button button-primary cart-return-button" href="{{ route('home') }}#katalog">Kembali ke
+                        Katalog</a>
                 </div>
 
                 <div class="cart-layout" data-cart-content hidden>
@@ -55,8 +66,9 @@
                                 <dd data-cart-total-amount>Rp 0</dd>
                             </div>
                         </dl>
-                        <button class="button button-primary cart-checkout-button" type="button" data-cart-checkout data-checkout-url="{{ route('checkout.show') }}">
-                            Lanjut ke Checkout
+                        <button class="button button-primary cart-checkout-button" type="button" data-cart-checkout
+                            data-checkout-url="{{ route('checkout.show') }}">
+                            Checkout
                         </button>
                         <p class="cart-checkout-note">Pembayaran dan stok akan diverifikasi saat pesanan dibuat.</p>
                     </aside>

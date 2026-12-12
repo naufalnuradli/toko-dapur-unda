@@ -57,6 +57,33 @@ class Notification extends Model
         }
     }
 
+    public function resolveCustomerTargetUrl(): string
+    {
+        $fallbackUrl = $this->action_url ?: route('orders.index');
+
+        if ($this->order_id === null) {
+            return $fallbackUrl;
+        }
+
+        if (is_string($this->action_url) && str_starts_with($this->action_url, '/admin')) {
+            return $fallbackUrl;
+        }
+
+        $order = $this->relationLoaded('order')
+            ? $this->getRelation('order')
+            : $this->order()->select(['id', 'user_id', 'order_status'])->first();
+
+        if (
+            $order instanceof Order
+            && $order->user_id === $this->user_id
+            && $order->order_status === Order::STATUS_COMPLETED
+        ) {
+            return route('orders.show', $order);
+        }
+
+        return $fallbackUrl;
+    }
+
     /**
      * Get the attributes that should be cast.
      *

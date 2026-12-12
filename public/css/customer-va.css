@@ -1,0 +1,498 @@
+.du-va-main {
+    padding-bottom: 84px;
+}
+
+.du-va-container {
+    max-width: 1020px;
+}
+
+/* Tautan Kembali — selaras dengan .du-orders-detail-top & .du-orders-back-link di customer-orders.css */
+.du-va-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.du-va-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    background-color: #ffffff;
+    border: 1px solid #ffeae1;
+    color: #7f2500;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.du-va-back-link:hover {
+    background-color: #fff1eb;
+    border-color: #f3c8b7;
+    color: #9f3c16;
+    transform: translateX(-2px);
+}
+
+.du-va-header {
+    margin-bottom: 24px;
+}
+
+.du-va-eyebrow {
+    margin: 0 0 4px;
+    color: #7f2500;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.du-va-header h1 {
+    margin: 0;
+    color: #271811;
+    font-family: var(--font-display);
+    font-size: clamp(28px, 4vw, 38px);
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.du-va-header > p:last-child {
+    margin: 8px 0 0;
+    color: #57423b;
+    font-size: 14px;
+    line-height: 22px;
+}
+
+.du-va-card {
+    padding: 28px;
+    border: 1px solid #fee2d7;
+    border-radius: 18px;
+    background: #fff8f6;
+    box-shadow: 0 8px 28px rgba(39, 24, 17, 0.06);
+}
+
+.du-va-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.92fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.du-va-primary-col {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* Kartu Sorotan Nomor BRI Virtual Account */
+.du-va-number-panel {
+    overflow: hidden;
+    border: 1px solid #edd2c7;
+    border-radius: 16px;
+    background: #fff1eb;
+    box-shadow: 0 4px 16px rgba(39, 24, 17, 0.05);
+}
+
+.du-va-bank-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    background: #eef5fc;
+    border-bottom: 1px solid #d6e6f7;
+}
+
+.du-va-bank-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: #00529c;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    flex-shrink: 0;
+}
+
+.du-va-bank-identity {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.du-va-bank-title {
+    color: #00529c;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.du-va-bank-subtitle {
+    color: #57423b;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.du-va-number-body {
+    padding: 20px;
+}
+
+.du-va-number-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 20px;
+    border: 1.5px solid #00529c33;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 4px 14px rgba(0, 82, 156, 0.08);
+}
+
+.du-va-number-meta {
+    min-width: 0;
+}
+
+.du-va-number-label {
+    margin: 0 0 6px;
+    color: #57423b;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+}
+
+.du-va-number-value {
+    margin: 0;
+    color: #271811;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(1.35rem, 2.3vw, 1.5rem);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    line-height: 1.25;
+    word-break: break-word;
+}
+
+.du-va-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 18px;
+    border: 1px solid #7f2500;
+    border-radius: 10px;
+    background: #7f2500;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+
+.du-va-copy-btn:hover {
+    background: #9f3c16;
+    border-color: #9f3c16;
+}
+
+.du-va-copy-btn:active {
+    transform: translateY(1px);
+}
+
+.du-va-copy-btn .du-va-copy-icon-done {
+    display: none;
+}
+
+.du-va-copy-btn.is-copied {
+    border-color: #2d6a4f;
+    background: #edf9f0;
+    color: #1b4332;
+}
+
+.du-va-copy-btn.is-copied .du-va-copy-icon-default {
+    display: none;
+}
+
+.du-va-copy-btn.is-copied .du-va-copy-icon-done {
+    display: inline-block;
+}
+
+.du-va-number-empty {
+    width: 100%;
+    padding: 20px 16px;
+    border: 1px dashed #edd2c7;
+    border-radius: 12px;
+    background: #ffffff;
+    color: #57423b;
+    font-size: 13px;
+    text-align: center;
+}
+
+.du-va-caption {
+    margin: 12px 0 0;
+    color: #57423b;
+    font-size: 12px;
+    line-height: 18px;
+}
+
+/* Panduan Ringkas BRImo / ATM BRI */
+.du-va-instructions {
+    padding: 18px 20px;
+    border: 1px solid #fee2d7;
+    border-radius: 14px;
+    background: #ffffff;
+}
+
+.du-va-instructions-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.du-va-instructions h3 {
+    margin: 0;
+    color: #271811;
+    font-size: 14.5px;
+    font-weight: 700;
+}
+
+.du-va-guide-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid #fee2d7;
+    border-radius: 999px;
+    background: #fff8f6;
+}
+
+.du-va-guide-tab {
+    padding: 6px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #57423b;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.du-va-guide-tab:hover {
+    color: #7f2500;
+}
+
+.du-va-guide-tab.is-active {
+    background: #fff1eb;
+    color: #7f2500;
+    box-shadow: 0 1px 3px rgba(127, 37, 0, 0.12);
+}
+
+.du-va-guide-panel ol {
+    margin: 0;
+    padding-left: 18px;
+    color: #57423b;
+    font-size: 13px;
+    line-height: 21px;
+}
+
+.du-va-guide-panel li + li {
+    margin-top: 6px;
+}
+
+.du-va-guide-panel strong {
+    color: #271811;
+}
+
+/* Kolom Kanan: Rincian Tagihan & Status */
+.du-va-info-panel {
+    padding: 20px;
+    border: 1px solid #fee2d7;
+    border-radius: 16px;
+    background: #ffffff;
+}
+
+.du-va-panel-title {
+    margin: 0 0 16px;
+    color: #271811;
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.du-va-meta {
+    display: grid;
+    gap: 12px;
+    margin: 0 0 18px;
+    padding: 16px;
+    border: 1px solid #fee2d7;
+    border-radius: 12px;
+    background: #fff8f6;
+}
+
+.du-va-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.du-va-meta-row dt {
+    color: #57423b;
+    font-size: 13px;
+}
+
+.du-va-meta-row dd {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: #271811;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.du-va-amount {
+    color: #7f2500 !important;
+    font-size: 18px !important;
+    font-weight: 800 !important;
+}
+
+.du-va-countdown {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #fff1eb;
+    border: 1px solid #edd2c7;
+    color: #7f2500;
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.du-va-status-banner {
+    margin-bottom: 18px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 20px;
+}
+
+.du-va-status-banner.is-pending {
+    border: 1px solid #edd2c7;
+    background: #fff8f6;
+    color: #271811;
+}
+
+.du-va-status-banner.is-paid {
+    border: 1px solid #b7e4c7;
+    background: #edf9f0;
+    color: #1b4332;
+}
+
+.du-va-status-banner.is-error {
+    border: 1px solid #f5c2c7;
+    background: #fff2f3;
+    color: #842029;
+}
+
+.du-va-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+}
+
+.du-va-btn-check {
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.du-va-btn-check:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.du-va-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid #edd2c7;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #271811;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.du-va-btn-secondary:hover {
+    border-color: #9f3c16;
+    background: #fff1eb;
+    color: #7f2500;
+}
+
+@media (max-width: 860px) {
+    .du-va-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+}
+
+@media (max-width: 768px) {
+    .du-va-card,
+    .du-va-info-panel,
+    .du-va-instructions,
+    .du-va-number-body {
+        padding: 16px;
+    }
+
+    .du-va-number-box {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding: 14px;
+    }
+
+    .du-va-number-value {
+        font-size: clamp(1.05rem, 4.8vw, 1.4rem);
+        letter-spacing: 0.05em;
+        overflow-wrap: anywhere;
+    }
+
+    .du-va-copy-btn,
+    .du-va-btn-check,
+    .du-va-btn-secondary {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .du-va-guide-tabs {
+        max-width: 100%;
+        overflow-x: auto;
+        white-space: nowrap;
+        -webkit-overflow-scrolling: touch;
+    }
+}

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\Notification;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -268,6 +269,89 @@ class OrderControllerTest extends TestCase
             ->assertSessionHasErrors('product');
 
         $this->assertModelExists($product);
+    }
+
+    public function test_admin_order_detail_shows_qris_simulator_tools_in_sandbox_mode(): void
+    {
+        config()->set('services.midtrans.is_production', false);
+
+        $admin = $this->createAdmin();
+        $order = $this->createOrder([
+            'payment_method' => 'qris',
+            'order_status' => Order::STATUS_AWAITING_PAYMENT,
+            'payment_status' => Order::PAYMENT_STATUS_PENDING,
+            'qris_url' => 'https://api.sandbox.midtrans.com/v2/qris/trx-123/qr-code',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.orders.show', $order))
+            ->assertOk()
+            ->assertSee('Salin URL QR Simulator')
+            ->assertSee('Buka Midtrans QRIS Simulator')
+            ->assertSee('https://simulator.sandbox.midtrans.com/qris/index', false)
+            ->assertSee('data-copy-qris-url="https://api.sandbox.midtrans.com/v2/qris/trx-123/qr-code"', false);
+    }
+
+    public function test_admin_order_detail_hides_qris_simulator_tools_in_production_mode(): void
+    {
+        config()->set('services.midtrans.is_production', true);
+
+        $admin = $this->createAdmin();
+        $order = $this->createOrder([
+            'payment_method' => 'qris',
+            'order_status' => Order::STATUS_AWAITING_PAYMENT,
+            'payment_status' => Order::PAYMENT_STATUS_PENDING,
+            'qris_url' => 'https://api.sandbox.midtrans.com/v2/qris/trx-123/qr-code',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.orders.show', $order))
+            ->assertOk()
+            ->assertDontSee('Salin URL QR Simulator')
+            ->assertDontSee('simulator.sandbox.midtrans.com');
+    }
+
+    public function test_admin_order_detail_hides_qris_simulator_tools_when_qris_url_is_empty(): void
+    {
+        config()->set('services.midtrans.is_production', false);
+
+        $admin = $this->createAdmin();
+        $order = $this->createOrder([
+            'payment_method' => 'qris',
+            'order_status' => Order::STATUS_AWAITING_PAYMENT,
+            'payment_status' => Order::PAYMENT_STATUS_PENDING,
+            'qris_url' => null,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.orders.show', $order))
+            ->assertOk()
+            ->assertDontSee('Salin URL QR Simulator');
+    }
+
+    public function test_completing_order_creates_customer_notification_pointing_to_order_detail(): void
+    {
+        $admin = $this->createAdmin();
+        $customer = User::factory()->create();
+        $order = $this->createOrder([
+            'user_id' => $customer->id,
+            'order_status' => Order::STATUS_READY_FOR_PICKUP,
+            'payment_method' => 'qris',
+            'payment_status' => Order::PAYMENT_STATUS_PAID,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.orders.update', $order), [
+                'order_status' => Order::STATUS_COMPLETED,
+            ])
+            ->assertRedirect(route('admin.orders.show', $order));
+
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $customer->id,
+            'order_id' => $order->id,
+            'type' => Notification::TYPE_ORDER_COMPLETED,
+            'action_url' => route('orders.show', $order, false),
+        ]);
     }
 
     private function createAdmin(): User

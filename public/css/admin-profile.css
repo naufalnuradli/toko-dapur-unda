@@ -1,0 +1,605 @@
+.du-ap-page {
+    display: grid;
+    gap: 18px;
+}
+
+.du-ap-breadcrumb {
+    display: flex;
+    align-items: center;
+}
+
+.du-ap-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #57423b;
+    font-size: 12px;
+    font-weight: 600;
+    transition: color 0.16s ease;
+}
+
+.du-ap-back-link:hover {
+    color: #7f2500;
+}
+
+.du-ap-back-link svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+}
+
+.du-ap-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.du-ap-eyebrow {
+    margin: 0 0 4px;
+    color: #7f2500;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.du-ap-header h1 {
+    margin: 0;
+    color: #271811;
+    font-family: var(--admin-font-display, "Playfair Display", Georgia, serif);
+    font-size: clamp(24px, 2.4vw, 31px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+
+.du-ap-subtitle {
+    margin: 6px 0 0;
+    color: #57423b;
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.du-ap-grid {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.du-ap-main-col {
+    display: grid;
+    gap: 20px;
+}
+
+.du-ap-card {
+    padding: 22px;
+    border: 1px solid #edd2c7;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 4px 16px rgb(39 24 17 / 4%);
+}
+
+.du-ap-identity-card {
+    display: grid;
+    gap: 18px;
+    background: linear-gradient(180deg, #fffaf8 0%, #ffffff 45%);
+}
+
+.du-ap-avatar-wrap {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    padding-top: 4px;
+}
+
+.du-ap-avatar {
+    position: relative;
+    display: grid;
+    width: 104px;
+    height: 104px;
+    place-items: center;
+    overflow: hidden;
+    border: 3px solid #fee2d7;
+    border-radius: 50%;
+    background: #7f2500;
+    color: #ffffff;
+    box-shadow: 0 8px 20px rgb(127 37 0 / 16%);
+}
+
+.du-ap-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.du-ap-avatar-img[hidden],
+.du-ap-avatar-initials[hidden] {
+    display: none;
+}
+
+.du-ap-avatar-initials {
+    font-family: var(--admin-font-display, "Playfair Display", Georgia, serif);
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+
+.du-ap-role-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 11px;
+    border: 1px solid #fee2d7;
+    border-radius: 999px;
+    background: #fff1eb;
+    color: #7f2500;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.du-ap-identity-info {
+    display: grid;
+    gap: 3px;
+    text-align: center;
+}
+
+.du-ap-identity-name {
+    margin: 0;
+    color: #271811;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.3;
+    word-break: break-word;
+}
+
+.du-ap-identity-email,
+.du-ap-identity-phone {
+    margin: 0;
+    color: #57423b;
+    font-size: 12px;
+    word-break: break-word;
+}
+
+.du-ap-meta-list {
+    display: grid;
+    gap: 10px;
+    padding: 14px 0;
+    border-top: 1px solid #fee2d7;
+    border-bottom: 1px solid #fee2d7;
+}
+
+.du-ap-meta-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+}
+
+.du-ap-meta-label {
+    color: #57423b;
+}
+
+.du-ap-meta-value {
+    color: #271811;
+    font-weight: 600;
+}
+
+.du-ap-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #ecfdf3;
+    color: #166534;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.du-ap-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #16a34a;
+}
+
+.du-ap-stats-section {
+    display: grid;
+    gap: 10px;
+}
+
+.du-ap-stats-heading {
+    margin: 0;
+    color: #57423b;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.du-ap-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.du-ap-stat-box {
+    display: grid;
+    gap: 3px;
+    padding: 10px 8px;
+    border: 1px solid #fee2d7;
+    border-radius: 10px;
+    background: #fff8f6;
+    text-align: center;
+}
+
+.du-ap-stat-value {
+    color: #7f2500;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.du-ap-stat-label {
+    color: #57423b;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.du-ap-card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #fee2d7;
+}
+
+.du-ap-card-icon {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid #fee2d7;
+    border-radius: 10px;
+    background: #fff8f6;
+    color: #7f2500;
+}
+
+.du-ap-card-icon svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.du-ap-card-title {
+    margin: 0;
+    color: #271811;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.du-ap-card-desc {
+    margin: 3px 0 0;
+    color: #57423b;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.du-ap-alert {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.du-ap-alert-success {
+    border: 1px solid #bbf7d0;
+    background: #f0fdf4;
+    color: #166534;
+}
+
+.du-ap-alert-error {
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: #991b1b;
+}
+
+.du-ap-alert-icon {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+}
+
+.du-ap-alert-text {
+    flex: 1 1 auto;
+}
+
+.du-ap-alert-close {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 auto;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: currentColor;
+    cursor: pointer;
+    opacity: 0.75;
+}
+
+.du-ap-alert-close:hover {
+    opacity: 1;
+    background: rgb(0 0 0 / 6%);
+}
+
+.du-ap-alert-close svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2;
+}
+
+.du-ap-form {
+    display: grid;
+    gap: 16px;
+}
+
+.du-ap-field-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.du-ap-field {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+}
+
+.du-ap-label {
+    color: #271811;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.du-ap-optional {
+    color: #57423b;
+    font-weight: 500;
+}
+
+.du-ap-input {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid #edd2c7;
+    border-radius: 9px;
+    background: #fff8f6;
+    color: #271811;
+    font-size: 13px;
+    transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.du-ap-input:focus {
+    outline: none;
+    border-color: #7f2500;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgb(127 37 0 / 12%);
+}
+
+.du-ap-input-invalid {
+    border-color: #dc2626;
+    background: #fef2f2;
+}
+
+.du-ap-hint {
+    margin: 0;
+    color: #57423b;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.du-ap-error {
+    margin: 0;
+    color: #b91c1c;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.du-ap-avatar-upload-box {
+    display: grid;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px dashed #edd2c7;
+    border-radius: 10px;
+    background: #fff8f6;
+}
+
+.du-ap-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.du-ap-avatar-upload-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.du-ap-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid #edd2c7;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #7f2500;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.du-ap-btn-secondary:hover {
+    border-color: #7f2500;
+    background: #fff1eb;
+}
+
+.du-ap-btn-ghost-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #b91c1c;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.du-ap-btn-ghost-danger:hover {
+    border-color: #f87171;
+    background: #fef2f2;
+}
+
+.du-ap-password-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.du-ap-input-password {
+    padding-right: 40px;
+}
+
+.du-ap-password-toggle {
+    position: absolute;
+    right: 6px;
+    display: grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #57423b;
+    cursor: pointer;
+}
+
+.du-ap-password-toggle:hover {
+    color: #7f2500;
+    background: #fee2d7;
+}
+
+.du-ap-password-toggle svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.du-ap-eye-closed,
+.du-ap-password-toggle.is-visible .du-ap-eye-open {
+    display: none;
+}
+
+.du-ap-password-toggle.is-visible .du-ap-eye-closed {
+    display: block;
+}
+
+.du-ap-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 4px;
+}
+
+.du-ap-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 9px;
+    background: #7f2500;
+    color: #ffffff;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 700;
+    transition: background-color 0.16s ease, transform 0.12s ease;
+}
+
+.du-ap-btn-primary:hover {
+    background: #9f3c16;
+}
+
+.du-ap-btn-primary:active {
+    transform: translateY(1px);
+}
+
+@media (max-width: 1024px) {
+    .du-ap-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .du-ap-card {
+        padding: 16px;
+    }
+
+    .du-ap-field-row {
+        grid-template-columns: 1fr;
+    }
+
+    .du-ap-actions {
+        justify-content: stretch;
+    }
+
+    .du-ap-btn-primary {
+        width: 100%;
+    }
+}

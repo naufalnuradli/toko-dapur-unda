@@ -46,66 +46,86 @@
                         <span>{{ $product->stock < 1 ? 'Stok produk sedang habis.' : ($product->stock < 5 ? 'Sisa ' : 'Stok ') . $product->stock . ' pcs' }}</span>
                     </p>
 
-                    <div
-                        class="product-purchase-panel"
-                        data-product-purchase
-                        data-stock-quantity="{{ $product->stock }}"
-                        data-product-name="{{ $product->name }}"
-                        data-product-slug="{{ $product->slug }}"
-                    >
-                        <label for="product-quantity">Jumlah produk</label>
-                        <p class="quantity-help" id="quantity-help">
-                            @if ($product->stock > 0)
-                                Pilih 1 hingga {{ $product->stock }} produk.
-                            @else
-                                Stok produk sedang habis.
-                            @endif
-                        </p>
+                    @php
+                        $isAdminPreview = auth()->check() && auth()->user()->role === 'admin';
+                    @endphp
 
-                        <div class="product-purchase-controls">
-                            <div class="product-quantity-control" role="group" aria-label="Atur jumlah produk">
+                    @if ($isAdminPreview)
+                        <div class="product-purchase-panel">
+                            <p class="quantity-help">Mode pratinjau admin — pemesanan dinonaktifkan.</p>
+                            <div class="product-purchase-controls">
                                 <button
-                                    class="product-quantity-button"
+                                    class="button button-secondary product-add-button is-disabled"
                                     type="button"
-                                    data-quantity-decrease
-                                    aria-label="Kurangi jumlah produk"
-                                    @disabled($product->stock < 1)
-                                >−</button>
-                                <input
-                                    id="product-quantity"
-                                    type="text"
-                                    name="quantity"
-                                    inputmode="numeric"
-                                    pattern="[0-9]*"
-                                    autocomplete="off"
-                                    value="1"
-                                    role="spinbutton"
-                                    aria-valuemin="1"
-                                    aria-valuemax="{{ $product->stock }}"
-                                    aria-valuenow="1"
-                                    aria-describedby="quantity-help"
-                                    data-product-quantity
+                                    disabled
+                                    aria-label="Mode pratinjau admin untuk {{ $product->name }}"
+                                >
+                                    Mode Pratinjau
+                                </button>
+                            </div>
+                        </div>
+                    @else
+                        <div
+                            class="product-purchase-panel"
+                            data-product-purchase
+                            data-stock-quantity="{{ $product->stock }}"
+                            data-product-name="{{ $product->name }}"
+                            data-product-slug="{{ $product->slug }}"
+                        >
+                            <label for="product-quantity">Jumlah produk</label>
+                            <p class="quantity-help" id="quantity-help">
+                                @if ($product->stock > 0)
+                                    Pilih 1 hingga {{ $product->stock }} produk.
+                                @else
+                                    Stok produk sedang habis.
+                                @endif
+                            </p>
+
+                            <div class="product-purchase-controls">
+                                <div class="product-quantity-control" role="group" aria-label="Atur jumlah produk">
+                                    <button
+                                        class="product-quantity-button"
+                                        type="button"
+                                        data-quantity-decrease
+                                        aria-label="Kurangi jumlah produk"
+                                        @disabled($product->stock < 1)
+                                    >−</button>
+                                    <input
+                                        id="product-quantity"
+                                        type="text"
+                                        name="quantity"
+                                        inputmode="numeric"
+                                        pattern="[0-9]*"
+                                        autocomplete="off"
+                                        value="1"
+                                        role="spinbutton"
+                                        aria-valuemin="1"
+                                        aria-valuemax="{{ $product->stock }}"
+                                        aria-valuenow="1"
+                                        aria-describedby="quantity-help"
+                                        data-product-quantity
+                                        @disabled($product->stock < 1)
+                                    >
+                                    <button
+                                        class="product-quantity-button"
+                                        type="button"
+                                        data-quantity-increase
+                                        aria-label="Tambah jumlah produk"
+                                        @disabled($product->stock < 1)
+                                    >+</button>
+                                </div>
+                                <button
+                                    class="button button-primary product-add-button"
+                                    type="button"
+                                    data-add-to-cart
                                     @disabled($product->stock < 1)
                                 >
-                                <button
-                                    class="product-quantity-button"
-                                    type="button"
-                                    data-quantity-increase
-                                    aria-label="Tambah jumlah produk"
-                                    @disabled($product->stock < 1)
-                                >+</button>
+                                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
+                                    Keranjang
+                                </button>
                             </div>
-                            <button
-                                class="button button-primary product-add-button"
-                                type="button"
-                                data-add-to-cart
-                                @disabled($product->stock < 1)
-                            >
-                                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
-                                Keranjang
-                            </button>
                         </div>
-                    </div>
+                    @endif
                 </div>
             </section>
 

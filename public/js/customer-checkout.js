@@ -146,8 +146,10 @@ function updateCheckoutSummary() {
         breakdownContainer.hidden = items.length === 0;
     }
 
+    const hasActiveOrder = checkoutForm.dataset.hasActiveOrder === 'true';
+
     if (submitButton) {
-        submitButton.disabled = items.length === 0 || Boolean(cart.error);
+        submitButton.disabled = hasActiveOrder || items.length === 0 || Boolean(cart.error);
     }
 
     if (methodDisplay) {
@@ -325,6 +327,12 @@ if (checkoutForm) {
     checkoutForm.addEventListener('submit', async (event) => {
         event.preventDefault();
 
+        if (checkoutForm.dataset.hasActiveOrder === 'true') {
+            showCheckoutFeedback('Anda masih memiliki pesanan aktif yang sedang berjalan. Selesaikan pesanan tersebut terlebih dahulu sebelum membuat pesanan baru.');
+
+            return;
+        }
+
         if (isSubmitting) {
             return;
         }
@@ -370,6 +378,18 @@ if (checkoutForm) {
 
             const result = await response.json();
             if (!response.ok) {
+                if (response.status === 422 && result?.code === 'ACTIVE_ORDER_EXISTS') {
+                    window.CustomerCart?.openActiveOrderModal({
+                        orderCode: result.order_code || result.active_order_code || '',
+                        orderUrl: result.order_url || result.active_order_url || checkoutForm.dataset.ordersUrl || '/pesanan',
+                    });
+                    showCheckoutFeedback('');
+                    isSubmitting = false;
+                    submitButton.disabled = false;
+
+                    return;
+                }
+
                 if (response.status === 422 && result.errors) {
                     displayValidationErrors(result.errors);
                 }
@@ -387,17 +407,14 @@ if (checkoutForm) {
                 window.dispatchEvent(new Event('customer-cart:updated'));
             } catch { /* storage unavailable – proceed anyway */ }
 
-            if (typeof result.invoice_url === 'string') {
-                const invoiceUrl = new URL(result.invoice_url);
-                if (
-                    invoiceUrl.protocol !== 'https:'
-                    || (invoiceUrl.hostname !== 'checkout.xendit.co' && !invoiceUrl.hostname.endsWith('.xendit.co'))
-                ) {
+            if (typeof result.redirect_url === 'string' && result.redirect_url.trim() !== '') {
+                const redirectUrl = new URL(result.redirect_url, window.location.origin);
+                if (redirectUrl.origin !== window.location.origin) {
                     throw new Error('Server mengembalikan tautan pembayaran yang tidak valid.');
                 }
 
                 window.localStorage.setItem(checkoutSuccessOrderStorageKey, String(result.order_id));
-                window.location.assign(invoiceUrl.toString());
+                window.location.assign(redirectUrl.toString());
 
                 return;
             }

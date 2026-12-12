@@ -1,0 +1,367 @@
+/* Isolated styling for Admin Dashboard Ringkasan summary cards */
+
+.admin-dashboard-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex: 0 0 auto;
+    padding: 8px 14px;
+    border: 1.5px solid #7f2500;
+    border-left: 4px solid #7f2500;
+    border-radius: 10px;
+    background: #fff8f6;
+    color: #7f2500;
+    font-size: 11px;
+    font-weight: 800;
+    box-shadow: 0 3px 10px rgb(127 37 0 / 10%);
+}
+
+.admin-dashboard-date svg {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 auto;
+}
+
+.admin-dashboard-panel {
+    position: relative;
+    overflow: hidden;
+    padding: 18px;
+    border: 1px solid #edd2c7;
+    border-top: 4px solid #7f2500;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 4px 16px rgb(59 29 20 / 7%);
+}
+
+.admin-dashboard-panel-heading {
+    margin: -18px -18px 16px;
+    padding: 14px 18px;
+    border-bottom: 1px solid #edd2c7;
+    background: #fff8f6;
+}
+
+.admin-dashboard-orders-panel .admin-dashboard-panel-heading > div {
+    padding-left: 0;
+}
+
+.admin-dashboard-stock-panel .admin-dashboard-panel-heading {
+    margin-bottom: 12px;
+}
+
+.admin-dashboard-panel-heading h2 {
+    color: #7f2500;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.admin-dashboard-panel-heading p {
+    color: #57423b;
+    font-size: 10.5px;
+}
+
+.admin-dashboard-panel-action {
+    border: 1px solid #edd2c7;
+    background: #f7e4dc;
+    color: #7f2500;
+    transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.admin-dashboard-panel-action:hover,
+.admin-dashboard-panel-action:focus-visible {
+    border-color: #7f2500;
+    background: #7f2500;
+    color: #ffffff;
+    outline: none;
+}
+
+.admin-dashboard-metric,
+.admin-dashboard-metric.is-highlight,
+.admin-dashboard-stage,
+.admin-dashboard-stage.is-ready {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #edd2c7;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 2px 10px rgb(59 29 20 / 6%);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-dashboard-metric::before,
+.admin-dashboard-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 4px;
+    background: linear-gradient(90deg, #7f2500 0%, #9f3c16 100%);
+    pointer-events: none;
+}
+
+.admin-dashboard-metric:hover,
+.admin-dashboard-stage:hover {
+    transform: translateY(-2px);
+    border-color: #c98b73;
+    box-shadow: 0 8px 20px rgb(127 37 0 / 12%);
+}
+
+.admin-dashboard-metric-copy {
+    padding: 18px 16px 12px;
+}
+
+.admin-dashboard-metric-icon,
+.admin-dashboard-metric-icon.is-dark {
+    top: 16px;
+    right: 14px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    border: 1px solid #edd2c7;
+    border-radius: 10px;
+    background: #f7e4dc;
+    color: #7f2500;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.admin-dashboard-metric:hover .admin-dashboard-metric-icon {
+    background: #7f2500;
+    border-color: #7f2500;
+    color: #ffffff;
+}
+
+.admin-dashboard-metric-svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.admin-dashboard-metric-copy .admin-dashboard-eyebrow {
+    display: inline-block;
+    max-width: calc(100% - 44px);
+    overflow: hidden;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #7f2500;
+    color: #ffffff;
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition: background-color 0.2s ease;
+}
+
+.admin-dashboard-metric:hover .admin-dashboard-metric-copy .admin-dashboard-eyebrow {
+    background: #9f3c16;
+}
+
+.admin-dashboard-eyebrow,
+.admin-dashboard-metric-note {
+    color: #57423b;
+}
+
+.admin-dashboard-metric-copy > strong {
+    max-width: calc(100% - 44px);
+    margin-top: 10px;
+    color: #271811;
+}
+
+.admin-dashboard-metric-copy > strong.admin-dashboard-sales {
+    color: #7f2500;
+}
+
+.admin-dashboard-metric-footer,
+.admin-dashboard-metric-link {
+    padding: 8px 16px;
+    border-top: 1px solid #f5e3db;
+    background: #fff8f6;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.admin-dashboard-metric-link {
+    color: #7f2500;
+}
+
+.admin-dashboard-metric-link:hover,
+.admin-dashboard-metric-link:focus-visible {
+    background: #ffeae1;
+    color: #5e1b00;
+}
+
+.admin-dashboard-metric-shortcut,
+.admin-dashboard-stage-shortcut {
+    display: flex;
+    flex-direction: column;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.admin-dashboard-metric-shortcut:hover,
+.admin-dashboard-metric-shortcut:focus-visible,
+.admin-dashboard-stage-shortcut:hover,
+.admin-dashboard-stage-shortcut:focus-visible {
+    transform: translateY(-3px);
+    border-color: #7f2500;
+    box-shadow: 0 10px 24px rgba(127, 37, 0, 0.12);
+    outline: none;
+}
+
+.admin-dashboard-metric-shortcut-footer {
+    background: #fff8f6;
+}
+
+.admin-dashboard-metric-shortcut:hover .admin-dashboard-metric-shortcut-footer,
+.admin-dashboard-metric-shortcut:focus-visible .admin-dashboard-metric-shortcut-footer {
+    background: #ffeae1;
+}
+
+.admin-dashboard-shortcut-cta,
+.admin-dashboard-stage-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #7f2500;
+    font-size: 9px;
+    font-weight: 600;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
+}
+
+.admin-dashboard-stage-cta {
+    margin-top: auto;
+    padding-top: 10px;
+}
+
+.admin-dashboard-metric-shortcut:hover .admin-dashboard-shortcut-cta,
+.admin-dashboard-metric-shortcut:focus-visible .admin-dashboard-shortcut-cta,
+.admin-dashboard-stage-shortcut:hover .admin-dashboard-stage-cta,
+.admin-dashboard-stage-shortcut:focus-visible .admin-dashboard-stage-cta {
+    color: #5e1b00;
+    transform: translateX(3px);
+}
+
+.admin-dashboard-stage {
+    padding: 18px 16px 14px;
+}
+
+.admin-dashboard-stage .admin-dashboard-stage-heading > span,
+.admin-dashboard-stage.is-packaged .admin-dashboard-stage-heading > span,
+.admin-dashboard-stage.is-ready .admin-dashboard-stage-heading > span,
+.admin-dashboard-stage.is-completed .admin-dashboard-stage-heading > span {
+    background: #7f2500;
+    color: #ffffff;
+    padding: 5px 10px;
+    letter-spacing: 0.03em;
+    transition: background-color 0.2s ease;
+}
+
+.admin-dashboard-stage:hover .admin-dashboard-stage-heading > span {
+    background: #9f3c16;
+}
+
+.admin-dashboard-stage > p {
+    color: #57423b;
+}
+
+.admin-dashboard-stage-heading > strong {
+    color: #271811;
+}
+
+.admin-dashboard-stage.is-packaged .admin-dashboard-stage-heading > strong {
+    color: #6b3700;
+}
+
+.admin-dashboard-stage.is-completed .admin-dashboard-stage-heading > strong {
+    color: #7f2500;
+}
+
+.admin-dashboard-progress {
+    background: #f6e4dc;
+}
+
+@media (max-width: 768px) {
+    .admin-dashboard-panel {
+        padding: 14px;
+    }
+
+    .admin-dashboard-panel-heading {
+        margin: -14px -14px 12px;
+        padding: 12px 14px;
+    }
+
+    .admin-dashboard-metric-copy {
+        padding: 15px 12px 10px;
+    }
+
+    .admin-dashboard-metric-copy .admin-dashboard-eyebrow {
+        max-width: calc(100% - 38px);
+        padding: 4px 8px;
+        font-size: 8px;
+    }
+
+    .admin-dashboard-metric-copy > strong {
+        max-width: calc(100% - 38px);
+    }
+
+    .admin-dashboard-metric-icon,
+    .admin-dashboard-metric-icon.is-dark {
+        top: 14px;
+        right: 10px;
+        width: 32px;
+        height: 32px;
+        min-width: 32px;
+        min-height: 32px;
+    }
+
+    .admin-dashboard-metric-svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .admin-dashboard-metric-footer,
+    .admin-dashboard-metric-link {
+        padding: 7px 12px;
+    }
+
+    .admin-dashboard-stage {
+        padding: 15px 12px 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-dashboard-metric,
+    .admin-dashboard-stage,
+    .admin-dashboard-metric-shortcut,
+    .admin-dashboard-stage-shortcut,
+    .admin-dashboard-shortcut-cta,
+    .admin-dashboard-stage-cta,
+    .admin-dashboard-metric-footer,
+    .admin-dashboard-metric-link,
+    .admin-dashboard-metric-icon,
+    .admin-dashboard-stage-heading > span,
+    .admin-dashboard-metric-copy .admin-dashboard-eyebrow {
+        transition: none;
+    }
+
+    .admin-dashboard-metric:hover,
+    .admin-dashboard-stage:hover,
+    .admin-dashboard-metric-shortcut:hover,
+    .admin-dashboard-stage-shortcut:hover,
+    .admin-dashboard-metric-shortcut:hover .admin-dashboard-shortcut-cta,
+    .admin-dashboard-stage-shortcut:hover .admin-dashboard-stage-cta {
+        transform: none;
+    }
+}

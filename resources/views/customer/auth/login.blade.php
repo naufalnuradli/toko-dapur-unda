@@ -41,7 +41,10 @@
                     </div>
 
                     <div class="auth-field">
-                        <label for="password">Password</label>
+                        <div class="auth-field-header">
+                            <label for="password">Password</label>
+                            <a class="auth-forgot-link" href="{{ route('password.request') }}">Lupa Password?</a>
+                        </div>
                         <div class="auth-password-control">
                             <input
                                 id="password"

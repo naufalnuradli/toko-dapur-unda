@@ -45,60 +45,130 @@
     line-height: 22px;
 }
 
-/* Toggle Pill 2 Tab */
-.orders-pill-tabs {
+/* Segmented Toggle Pill 2 Tab */
+.du-orders-tabs {
+    position: relative;
     display: inline-flex;
     align-items: center;
+    gap: 4px;
     padding: 4px;
-    border-radius: 12px;
-    background-color: #ffeae1;
-    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+    border-radius: 999px;
+    background-color: #fee2d7;
+    box-shadow: inset 0 1px 2px rgba(127, 37, 0, 0.08);
+    isolation: isolate;
 }
 
-.orders-pill-tab {
+.du-orders-tab-pill {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 0;
+    z-index: 0;
+    border-radius: 999px;
+    background-color: #ffffff;
+    box-shadow: 0 2px 8px rgba(127, 37, 0, 0.14), 0 1px 2px rgba(39, 24, 17, 0.06);
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform, width;
+}
+
+.du-orders-tabs.is-pill-ready .du-orders-tab-pill {
+    opacity: 1;
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.18s ease;
+}
+
+.du-orders-tabs:not(.is-pill-ready) .du-orders-tab-btn.is-active {
+    background-color: #ffffff;
+    box-shadow: 0 2px 8px rgba(127, 37, 0, 0.14), 0 1px 2px rgba(39, 24, 17, 0.06);
+}
+
+.du-orders-tab-btn {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    padding: 6px 16px;
+    gap: 7px;
+    padding: 8px 18px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 999px;
     background: transparent;
-    color: #57423b;
+    color: #6b5249;
     font-family: inherit;
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 600;
-    line-height: 24px;
+    line-height: 22px;
     cursor: pointer;
-    transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
     white-space: nowrap;
+    user-select: none;
+    transition: color 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.orders-pill-tab:hover {
+.du-orders-tab-btn:hover {
     color: #271811;
 }
 
-.orders-pill-tab.is-active {
-    background-color: #ffffff;
+.du-orders-tab-btn:focus-visible {
+    outline: 2px solid #9f3c16;
+    outline-offset: 2px;
+}
+
+.du-orders-tab-btn.is-active {
     color: #7f2500;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
-.orders-pill-dot {
-    display: none;
-    width: 8px;
-    height: 8px;
-    border-radius: 9999px;
-    background-color: #9f3c16;
-    flex-shrink: 0;
-}
-
-.orders-pill-tab.is-active .orders-pill-dot {
+.du-orders-tab-dot {
     display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background-color: rgba(127, 37, 0, 0.28);
+    flex-shrink: 0;
+    transform: scale(0.85);
+    transition: background-color 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.du-orders-tab-btn.is-active .du-orders-tab-dot {
+    background-color: #9f3c16;
+    transform: scale(1);
+}
+
+.du-orders-tab-panel[hidden],
 .orders-tab-panel[hidden] {
     display: none;
+}
+
+.du-orders-tab-panel.is-entering {
+    animation: duOrdersPanelEnter 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes duOrdersPanelEnter {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .du-orders-tabs.is-pill-ready .du-orders-tab-pill,
+    .du-orders-tab-btn,
+    .du-orders-tab-dot,
+    .du-orders-history-body,
+    .du-orders-history-inner,
+    .du-orders-history-chevron,
+    .du-orders-history-detail-card {
+        transition: none;
+    }
+
+    .du-orders-tab-panel.is-entering {
+        animation: none;
+    }
 }
 
 /* Feedback Banners */
@@ -1009,18 +1079,173 @@
     flex-shrink: 0;
 }
 
-.history-card[data-expanded="true"] .history-chevron {
+.du-orders-history-item {
+    transition: border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+.du-orders-history-item.is-open {
+    border-color: #f3c8b7;
+    box-shadow: 0 8px 22px -6px rgba(127, 37, 0, 0.1);
+}
+
+.du-orders-history-chevron {
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.du-orders-history-item.is-open .du-orders-history-chevron {
     transform: rotate(180deg);
 }
 
-.history-accordion-panel {
+.du-orders-history-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.du-orders-history-item.is-open .du-orders-history-body {
+    grid-template-rows: 1fr;
+}
+
+.du-orders-history-inner {
+    overflow: hidden;
+    min-height: 0;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.du-orders-history-item.is-open .du-orders-history-inner {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.du-orders-history-panel-content {
     border-top: 1px solid #ffeae1;
     background-color: #fff8f6;
     padding: 20px 24px;
 }
 
-.history-accordion-panel[hidden] {
-    display: none;
+.du-orders-history-detail-card {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    border-radius: 12px;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.du-orders-history-detail-card:hover,
+.du-orders-history-detail-card:focus-visible {
+    background-color: #fffaf8;
+    border-color: #d98b6c;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px -6px rgba(127, 37, 0, 0.14);
+}
+
+.du-orders-history-detail-card:focus-visible {
+    outline: 2px solid #9f3c16;
+    outline-offset: 2px;
+}
+
+.du-orders-history-detail-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 10px;
+    padding: 0 0 8px;
+    border-bottom: 1px solid #fff1eb;
+    color: #271811;
+    font-size: 14px;
+    font-weight: 700;
+    transition: color 160ms ease;
+}
+
+.du-orders-history-detail-card:hover .du-orders-history-detail-link,
+.du-orders-history-detail-card:focus-visible .du-orders-history-detail-link {
+    color: #7f2500;
+}
+
+.du-orders-history-detail-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #9f3c16;
+    font-size: 12.5px;
+    font-weight: 700;
+    transition: color 160ms ease;
+}
+
+.du-orders-history-detail-cta svg {
+    transition: transform 180ms ease;
+}
+
+.du-orders-history-detail-card:hover .du-orders-history-detail-cta,
+.du-orders-history-detail-card:focus-visible .du-orders-history-detail-cta {
+    color: #7f2500;
+}
+
+.du-orders-history-detail-card:hover .du-orders-history-detail-cta svg,
+.du-orders-history-detail-card:focus-visible .du-orders-history-detail-cta svg {
+    transform: translateX(3px);
+}
+
+/* Completed Order Detail Page (/pesanan/{order}) */
+.du-orders-detail-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.du-orders-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    background-color: #ffffff;
+    border: 1px solid #ffeae1;
+    color: #7f2500;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.du-orders-back-link:hover {
+    background-color: #fff1eb;
+    border-color: #f3c8b7;
+    color: #9f3c16;
+    transform: translateX(-2px);
+}
+
+.du-orders-payment-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 9999px;
+    background-color: #fff1eb;
+    color: #7f2500;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.25px;
+    line-height: 14px;
+}
+
+.du-orders-step-final .step-circle {
+    background-color: #166534;
+    color: #ffffff;
+    box-shadow: 0 4px 10px -2px rgba(22, 101, 52, 0.3);
+}
+
+.du-orders-step-final .step-label,
+.du-orders-step-final .step-caption {
+    color: #166534;
 }
 
 .history-detail-box {
@@ -1144,130 +1369,545 @@
     background-color: #9f3c16;
 }
 
-/* Review Dialog (Existing) */
-.review-dialog {
-    width: min(520px, calc(100vw - 32px));
-    padding: 0;
-    border: 0;
+/* Review Card & Interactive Drawer (.du-orders-review-*) */
+.du-orders-review-card {
+    background-color: #ffffff;
+    border: 1px solid #fee2d7;
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 10px -4px rgba(127, 37, 0, 0.08);
+    transition: border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.du-orders-review-card--detail {
     border-radius: 16px;
-    background: #ffffff;
-    box-shadow: 0 20px 60px rgba(39, 24, 17, 0.25);
+    padding: 20px 22px;
+    margin-bottom: 0;
 }
 
-.review-dialog::backdrop {
-    background: rgba(39, 24, 17, 0.45);
+.du-orders-review-card.is-form-open {
+    border-color: #edd2c7;
+    box-shadow: 0 10px 24px -10px rgba(127, 37, 0, 0.16);
 }
 
-.review-dialog-backdrop {
-    position: fixed;
-    inset: 0;
-    display: contents;
-}
-
-.review-dialog-backdrop button {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    border: 0;
-    background: transparent;
-    cursor: default;
-}
-
-.review-dialog-content {
-    position: relative;
-    padding: 24px;
-}
-
-.review-dialog-header {
+.du-orders-review-prompt,
+.du-orders-review-submitted-top {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 14px;
+    flex-wrap: wrap;
 }
 
-.review-dialog h2 {
-    margin: 4px 0 0;
-    font-family: 'Playfair Display', var(--font-display, Georgia, serif);
-    font-size: 24px;
-}
-
-.review-close {
-    width: 34px;
-    height: 34px;
-    border: 0;
-    border-radius: 50%;
-    background: #ffeae1;
-    color: #7f2500;
-    cursor: pointer;
-    font-size: 22px;
-    line-height: 1;
-}
-
-.review-form {
-    display: grid;
+.du-orders-review-product-mini {
+    display: flex;
+    align-items: center;
     gap: 12px;
-    margin-top: 20px;
+    min-width: 0;
+    flex: 1 1 240px;
 }
 
-.review-form fieldset {
-    display: grid;
-    gap: 8px;
+.du-orders-review-thumb {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    background-color: #fff1eb;
+    border: 1px solid #fee2d7;
+    overflow: hidden;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #9f3c16;
+}
+
+.du-orders-review-thumb--sm {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+}
+
+.du-orders-review-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.du-orders-review-product-meta {
+    min-width: 0;
+}
+
+.du-orders-review-prompt-eyebrow {
+    margin: 0 0 2px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #9f3c16;
+}
+
+.du-orders-review-product-title {
     margin: 0;
-    padding: 0;
-    border: 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #271811;
+    line-height: 1.35;
 }
 
-.review-form legend,
-.review-form > label {
-    color: #271811;
+.du-orders-review-extra {
+    font-size: 12px;
+    font-weight: 600;
+    color: #57423b;
+    margin-left: 4px;
+}
+
+.du-orders-review-prompt-sub {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: #57423b;
+    line-height: 1.4;
+}
+
+.du-orders-review-trigger-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 16px;
+    border: 1px solid #edd2c7;
+    border-radius: 10px;
+    background-color: #fff1eb;
+    color: #7f2500;
+    font-family: inherit;
     font-size: 13px;
     font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
 }
 
-.review-rating {
+.du-orders-review-trigger-btn svg {
+    color: #f59e0b;
+}
+
+.du-orders-review-trigger-btn:hover {
+    background-color: #7f2500;
+    border-color: #7f2500;
+    color: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px -6px rgba(127, 37, 0, 0.35);
+}
+
+.du-orders-review-trigger-btn:hover svg {
+    color: #fde68a;
+}
+
+/* Submitted Review State */
+.du-orders-review-submitted {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.du-orders-review-badges-row {
+    display: flex;
+    align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 3px;
 }
 
-.review-rating input {
-    position: absolute;
-    opacity: 0;
-}
-
-.review-rating span {
+.du-orders-review-sent-badge {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 7px 12px;
-    border: 1px solid rgba(127, 37, 0, 0.2);
-    border-radius: 8px;
-    color: #57423b;
-    cursor: pointer;
-    font-size: 12px;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    background-color: #e6f4ea;
+    color: #137333;
+    border: 1px solid #b7dfc3;
+    font-size: 11px;
     font-weight: 700;
+    line-height: 1.4;
 }
 
-.review-rating input:checked + span {
+.du-orders-review-date {
+    font-size: 11.5px;
+    color: #57423b;
+}
+
+.du-orders-review-edit-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border: 1px solid #edd2c7;
+    border-radius: 8px;
+    background-color: #fff8f6;
+    color: #7f2500;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.du-orders-review-edit-btn:hover {
+    background-color: #fff1eb;
+    border-color: #9f3c16;
+}
+
+.du-orders-review-submitted-stars {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.du-orders-review-static-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.du-orders-review-static-star {
+    fill: #edd2c7;
+}
+
+.du-orders-review-static-star.is-filled {
+    fill: #f59e0b;
+}
+
+.du-orders-review-submitted-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #9f3c16;
+}
+
+.du-orders-review-quote {
+    margin: 0;
+    padding: 10px 14px;
+    border-left: 3px solid #9f3c16;
+    border-radius: 0 10px 10px 0;
+    background-color: #fff8f6;
+    color: #271811;
+    font-size: 13.5px;
+    line-height: 1.55;
+    font-style: italic;
+}
+
+/* Smooth CSS Grid Expandable Drawer */
+.du-orders-review-drawer {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.du-orders-review-card.is-form-open .du-orders-review-drawer {
+    grid-template-rows: 1fr;
+}
+
+.du-orders-review-drawer-inner {
+    overflow: hidden;
+    min-height: 0;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 240ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.du-orders-review-card.is-form-open .du-orders-review-drawer-inner {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.du-orders-review-form {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed #edd2c7;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.du-orders-review-form-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background-color: #fff8f6;
+    border: 1px solid #fee2d7;
+}
+
+.du-orders-review-form-context {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.du-orders-review-order-pill {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #9f3c16;
+    margin-bottom: 1px;
+}
+
+.du-orders-review-form-title {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #271811;
+}
+
+.du-orders-review-fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.du-orders-review-legend {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #271811;
+    margin-bottom: 4px;
+}
+
+.du-orders-review-rating-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.du-orders-review-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.du-orders-review-star-label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease;
+}
+
+.du-orders-review-star-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}
+
+.du-orders-review-star-icon {
+    width: 32px;
+    height: 32px;
+    fill: #edd2c7;
+    stroke: #d9b8aa;
+    stroke-width: 1.2;
+    transition: fill 150ms ease, stroke 150ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.du-orders-review-star-label.is-active .du-orders-review-star-icon {
+    fill: #f59e0b;
+    stroke: #d97706;
+}
+
+.du-orders-review-star-label.is-hovered .du-orders-review-star-icon,
+.du-orders-review-star-label:hover .du-orders-review-star-icon {
+    transform: scale(1.12);
+    fill: #f59e0b;
+    stroke: #d97706;
+}
+
+.du-orders-review-star-label:focus-within {
+    outline: 2px solid #9f3c16;
+    outline-offset: 2px;
+}
+
+.du-orders-review-rating-label {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 9999px;
+    background-color: #fff1eb;
+    border: 1px solid #fee2d7;
+    color: #7f2500;
+    font-size: 12.5px;
+    font-weight: 700;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+/* Quick-Tag Chips */
+.du-orders-review-chips-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.du-orders-review-chips-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #57423b;
+}
+
+.du-orders-review-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.du-orders-review-chip {
+    border: 1px solid #edd2c7;
+    background-color: #fff8f6;
+    color: #57423b;
+    border-radius: 9999px;
+    padding: 5px 12px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+
+.du-orders-review-chip:hover {
+    background-color: #fff1eb;
+    border-color: #9f3c16;
+    color: #7f2500;
+    transform: translateY(-1px);
+}
+
+.du-orders-review-chip.is-selected {
+    background-color: #7f2500;
     border-color: #7f2500;
-    background: #fff1eb;
+    color: #ffffff;
+}
+
+/* Textarea & Counter */
+.du-orders-review-field {
+    display: flex;
+    flex-direction: column;
+}
+
+.du-orders-review-textarea-wrap {
+    border: 1px solid #edd2c7;
+    border-radius: 12px;
+    background-color: #ffffff;
+    overflow: hidden;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.du-orders-review-textarea-wrap:focus-within {
+    border-color: #9f3c16;
+    box-shadow: 0 0 0 3px rgba(159, 60, 22, 0.14);
+}
+
+.du-orders-review-textarea {
+    width: 100%;
+    min-height: 92px;
+    resize: vertical;
+    padding: 12px 14px 8px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #271811;
+    font-family: inherit;
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+.du-orders-review-textarea::placeholder {
+    color: #8c7369;
+}
+
+.du-orders-review-textarea-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 14px 9px;
+    background-color: #fff8f6;
+    border-top: 1px solid #fff1eb;
+    font-size: 11.5px;
+    color: #57423b;
+}
+
+.du-orders-review-counter {
+    font-weight: 700;
     color: #7f2500;
 }
 
-.review-form textarea {
-    width: 100%;
-    resize: vertical;
-    padding: 10px 12px;
-    border: 1px solid rgba(127, 37, 0, 0.2);
-    border-radius: 10px;
-    color: #271811;
-    font: inherit;
+.du-orders-review-error {
+    margin: 5px 0 0;
+    color: #b91c1c;
+    font-size: 12px;
+    font-weight: 600;
 }
 
-.review-error {
-    margin: 0;
-    color: #a32d22;
-    font-size: 12px;
+.du-orders-review-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.du-orders-review-cancel-btn {
+    padding: 9px 16px;
+    border-radius: 8px;
+    border: 1px solid #edd2c7;
+    background-color: #ffffff;
+    color: #57423b;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 160ms ease, color 160ms ease;
+}
+
+.du-orders-review-cancel-btn:hover {
+    background-color: #fff1eb;
+    color: #271811;
+}
+
+.du-orders-review-submit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 18px;
+    border-radius: 8px;
+    border: 0;
+    background-color: #7f2500;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(127, 37, 0, 0.22);
+    transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.du-orders-review-submit-btn:hover {
+    background-color: #9f3c16;
+    transform: translateY(-1px);
 }
 
 /* Responsive Breakpoints */
@@ -1289,7 +1929,7 @@
     }
 
     .order-hero-card {
-        padding: 20px;
+        padding: 16px;
     }
 
     .stepper-track-base,
@@ -1306,14 +1946,21 @@
         grid-template-columns: 1fr;
     }
 
-    .orders-pill-tabs {
+    .du-orders-tabs {
+        display: flex;
         width: 100%;
+        overflow-x: auto;
+        white-space: nowrap;
+        -webkit-overflow-scrolling: touch;
     }
 
-    .orders-pill-tab {
-        flex: 1;
+    .du-orders-tab-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 40px;
         font-size: 13.5px;
-        padding: 7px 10px;
+        padding: 8px 12px;
+        white-space: nowrap;
     }
 
     .history-card-trigger {
@@ -1328,5 +1975,114 @@
 
     .history-card-total {
         text-align: left;
+    }
+
+    .du-orders-review-trigger-btn,
+    .du-orders-review-actions {
+        width: 100%;
+    }
+
+    .du-orders-review-trigger-btn,
+    .du-orders-review-cancel-btn,
+    .du-orders-review-submit-btn {
+        min-height: 44px;
+    }
+
+    .du-orders-review-actions {
+        justify-content: stretch;
+    }
+
+    .du-orders-review-cancel-btn,
+    .du-orders-review-submit-btn {
+        flex: 1 1 0;
+    }
+}
+
+/* Real-Time Smart Polling UI & Toast */
+.status-pill,
+.step-node,
+.step-circle {
+    transition: background-color 220ms ease, color 220ms ease, opacity 220ms ease, transform 220ms ease, box-shadow 220ms ease;
+}
+
+.status-pill--cancelled {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+.btn-download-receipt-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    background-color: #7f2500;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.btn-download-receipt-inline:hover {
+    background-color: #9f3c16;
+}
+
+.btn-download-receipt-inline[hidden],
+[data-continue-payment-btn][hidden] {
+    display: none !important;
+}
+
+.du-realtime-toast-stack {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: min(360px, calc(100vw - 32px));
+    pointer-events: none;
+}
+
+.du-realtime-toast {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background-color: #fff8f6;
+    border: 1px solid rgba(127, 37, 0, 0.25);
+    border-left: 4px solid #7f2500;
+    color: #271811;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    box-shadow: 0 10px 24px -6px rgba(127, 37, 0, 0.22), 0 4px 10px -4px rgba(0, 0, 0, 0.08);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 220ms ease, transform 220ms ease;
+    pointer-events: auto;
+}
+
+.du-realtime-toast.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.du-realtime-toast-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background-color: #7f2500;
+    flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .status-pill,
+    .step-node,
+    .step-circle,
+    .du-realtime-toast {
+        transition: none;
     }
 }

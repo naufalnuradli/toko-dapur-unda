@@ -35,8 +35,25 @@ class CustomerAuthController extends Controller
                 ->withInput(['email' => $email]);
         }
 
+        $user = Auth::guard('web')->user();
+
+        if ($user !== null && $user->role === 'customer' && ! $user->is_active) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()
+                ->route('login')
+                ->withErrors(['email' => 'Akun Anda telah dinonaktifkan oleh admin. Silakan hubungi Toko Dapur Unda.'])
+                ->withInput(['email' => $email]);
+        }
+
         $request->session()->regenerate();
         RateLimiter::clear($rateLimitKey);
+
+        if ($user?->role === 'admin') {
+            return redirect()->route('admin.dashboard');
+        }
 
         return redirect()->intended(route('home'));
     }

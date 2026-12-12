@@ -531,7 +531,7 @@
     background-color: #8c2c06;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 768px) {
     .du-admin-notif-card {
         flex-direction: column;
         gap: 0;

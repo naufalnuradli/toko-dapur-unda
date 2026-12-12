@@ -1,30 +1,50 @@
 const searchInputs = [...document.querySelectorAll('[data-product-search]')];
+const categoryList = document.querySelector('.category-list');
+const categoryTabIndicator = document.querySelector('[data-category-tab-indicator]');
+const categoryPillButtons = [...document.querySelectorAll('.category-list .category-button[data-category]')];
+const featuredCategoryButtons = [...document.querySelectorAll('button[data-featured-category][data-category]')];
 const categoryButtons = [...document.querySelectorAll('button[data-category]')];
 const productCards = [...document.querySelectorAll('[data-product-card]')];
 const productGrid = document.querySelector('.product-grid');
 const productGridViewport = document.querySelector('.product-grid-viewport');
 const productGridHint = document.querySelector('[data-product-grid-hint]');
 const emptyState = document.querySelector('[data-empty-state]');
+const siteHeader = document.querySelector('.site-header');
 const navigationLinks = [...document.querySelectorAll('.primary-nav a, .desktop-notification-link, .mobile-bottom-nav a')];
+const samePageAnchorLinks = [...document.querySelectorAll('a[href*="#"]')];
+const sectionNavLinks = [...document.querySelectorAll('[data-nav-section]')];
+const trackedSectionIds = new Set(
+    sectionNavLinks
+        .map((link) => link.dataset.navSection)
+        .filter(Boolean)
+);
+const scrollSections = [...document.querySelectorAll('[data-scroll-section]')].filter((section) =>
+    trackedSectionIds.has(section.getAttribute('data-scroll-section'))
+);
 const mobileBottomNavigation = document.querySelector('.mobile-bottom-nav');
+const mobileProfileMenu = document.querySelector('.mobile-profile-menu');
 const interactiveCardElements = 'a, button, input, select, textarea, [role="button"], [role="link"]';
-const entranceElements = [
-    ...document.querySelectorAll('.site-header, .hero'),
-];
-const revealElements = [...document.querySelectorAll('[data-home-reveal]')];
+const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+const mobileViewportQuery = window.matchMedia('(max-width: 820px)');
 
 let activeCategory = 'all';
 let searchTerm = '';
 let lastNavigationScrollY = window.scrollY;
 let scrollUpdatePending = false;
+let scrollSpyUpdatePending = false;
 let productGridPageSize = 0;
+let activeScrollSection = '';
+let isProgrammaticScroll = false;
+let programmaticUnlockTimer = null;
+let scrollIdleUnlockTimer = null;
+let categorySwitchTimer = null;
 
 function arrangeProductCards() {
     if (!productGrid) {
         return;
     }
 
-    const pageSize = window.matchMedia('(max-width: 820px)').matches ? 4 : 8;
+    const pageSize = mobileViewportQuery.matches ? 4 : 8;
     if (pageSize === productGridPageSize) {
         return;
     }
@@ -54,6 +74,9 @@ function arrangeProductCards() {
     }
 
     updateProductGridPages();
+    if (typeof window.duRefreshCustomerReveal === 'function') {
+        window.duRefreshCustomerReveal(productGrid || document);
+    }
 }
 
 function updateProductGridPages() {
@@ -83,10 +106,9 @@ function updateMobileNavigationVisibility() {
         return;
     }
 
-    if (!window.matchMedia('(max-width: 820px)').matches) {
+    if (!mobileViewportQuery.matches) {
         mobileBottomNavigation.classList.remove('is-hidden');
         lastNavigationScrollY = window.scrollY;
-
         return;
     }
 
@@ -94,7 +116,6 @@ function updateMobileNavigationVisibility() {
     if (currentScrollY <= 24) {
         mobileBottomNavigation.classList.remove('is-hidden');
         lastNavigationScrollY = currentScrollY;
-
         return;
     }
 
@@ -117,16 +138,151 @@ function scheduleMobileNavigationVisibilityUpdate() {
     });
 }
 
+function getNavbarHeight() {
+    return siteHeader ? siteHeader.offsetHeight : 80;
+}
+
+function getActiveCategoryPill() {
+    return categoryPillButtons.find((button) => button.classList.contains('is-selected')) || categoryPillButtons[0] || null;
+}
+
+function positionCategoryIndicator(targetButton, immediate = false) {
+    if (!categoryList || !categoryTabIndicator || !targetButton) {
+        return;
+    }
+
+    if (immediate) {
+        categoryList.classList.add('is-indicator-immediate');
+    }
+
+    categoryTabIndicator.style.width = `${targetButton.offsetWidth}px`;
+    categoryTabIndicator.style.height = `${targetButton.offsetHeight}px`;
+    categoryTabIndicator.style.transform = `translate3d(${targetButton.offsetLeft}px, ${targetButton.offsetTop}px, 0)`;
+    categoryList.classList.add('has-indicator');
+
+    if (immediate) {
+        void categoryTabIndicator.offsetWidth;
+        categoryList.classList.remove('is-indicator-immediate');
+    }
+}
+
+function setActiveSectionNav(sectionId) {
+    if (!sectionId) {
+        return;
+    }
+
+    activeScrollSection = sectionId;
+
+    navigationLinks.forEach((link) => {
+        const navSection = link.dataset.navSection;
+        const isMatch = Boolean(navSection && navSection === sectionId);
+        link.classList.toggle('is-active', isMatch);
+
+        if (isMatch) {
+            link.setAttribute('aria-current', sectionId === 'beranda' ? 'page' : 'location');
+        } else {
+            link.removeAttribute('aria-current');
+        }
+    });
+}
+
+function syncActiveSectionFromScroll() {
+    if (isProgrammaticScroll || scrollSections.length === 0) {
+        return;
+    }
+
+    const scrollY = window.scrollY;
+    if (scrollY <= 36) {
+        setActiveSectionNav('beranda');
+        return;
+    }
+
+    const scrollBottom = scrollY + window.innerHeight;
+    const pageHeight = document.documentElement.scrollHeight;
+    if (pageHeight - scrollBottom <= 48 && trackedSectionIds.has('faq') && document.getElementById('faq')) {
+        setActiveSectionNav('faq');
+        return;
+    }
+
+    const scrollMarker = scrollY + getNavbarHeight() + 24;
+    let matchedSectionId = 'beranda';
+
+    scrollSections.forEach((section) => {
+        const sectionTop = section.getBoundingClientRect().top + scrollY;
+        const sectionId = section.getAttribute('data-scroll-section');
+        if (sectionId && sectionTop <= scrollMarker) {
+            matchedSectionId = sectionId;
+        }
+    });
+
+    setActiveSectionNav(matchedSectionId);
+}
+
+function scheduleScrollSpyUpdate() {
+    if (scrollSpyUpdatePending) {
+        return;
+    }
+
+    scrollSpyUpdatePending = true;
+    window.requestAnimationFrame(() => {
+        syncActiveSectionFromScroll();
+        scrollSpyUpdatePending = false;
+    });
+}
+
+function clearProgrammaticScrollTimers() {
+    if (programmaticUnlockTimer !== null) {
+        window.clearTimeout(programmaticUnlockTimer);
+        programmaticUnlockTimer = null;
+    }
+
+    if (scrollIdleUnlockTimer !== null) {
+        window.clearTimeout(scrollIdleUnlockTimer);
+        scrollIdleUnlockTimer = null;
+    }
+}
+
+function unlockProgrammaticScroll() {
+    if (!isProgrammaticScroll) {
+        return;
+    }
+
+    isProgrammaticScroll = false;
+    clearProgrammaticScrollTimers();
+}
+
+function lockProgrammaticScroll(targetSectionId) {
+    clearProgrammaticScrollTimers();
+    isProgrammaticScroll = true;
+    setActiveSectionNav(targetSectionId);
+
+    const maxLockDuration = reducedMotionQuery.matches ? 150 : 1100;
+    programmaticUnlockTimer = window.setTimeout(unlockProgrammaticScroll, maxLockDuration);
+}
+
 function updateActiveNavigation() {
+    if (scrollSections.length > 0) {
+        const hashSection = window.location.hash.replace(/^#/, '');
+        if (hashSection && scrollSections.some((section) => section.dataset.scrollSection === hashSection)) {
+            setActiveSectionNav(hashSection);
+            return;
+        }
+
+        syncActiveSectionFromScroll();
+        return;
+    }
+
     const activeLocation = `${window.location.pathname}${window.location.hash}`;
 
     navigationLinks.forEach((link) => {
-        if (!link.href) return;
+        if (!link.href) {
+            return;
+        }
 
         let parsedUrl;
         try {
             parsedUrl = new URL(link.href, window.location.origin);
-        } catch (e) {
+        } catch (error) {
             return;
         }
 
@@ -142,13 +298,33 @@ function updateActiveNavigation() {
     });
 }
 
+if (mobileProfileMenu) {
+    mobileProfileMenu.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => {
+            mobileProfileMenu.removeAttribute('open');
+        });
+    });
+}
+
 updateActiveNavigation();
 updateMobileNavigationVisibility();
 arrangeProductCards();
+positionCategoryIndicator(getActiveCategoryPill(), true);
+
+if (document.fonts && typeof document.fonts.ready?.then === 'function') {
+    document.fonts.ready.then(() => {
+        positionCategoryIndicator(getActiveCategoryPill(), true);
+    });
+}
+
 window.addEventListener('hashchange', updateActiveNavigation);
 window.addEventListener('scroll', scheduleMobileNavigationVisibilityUpdate, { passive: true });
 window.addEventListener('resize', scheduleMobileNavigationVisibilityUpdate);
 window.addEventListener('resize', arrangeProductCards);
+window.addEventListener('resize', () => {
+    positionCategoryIndicator(getActiveCategoryPill(), true);
+    syncActiveSectionFromScroll();
+});
 
 productGridViewport?.addEventListener('keydown', (event) => {
     if (event.target !== productGridViewport || !['ArrowLeft', 'ArrowRight'].includes(event.key)) {
@@ -158,194 +334,240 @@ productGridViewport?.addEventListener('keydown', (event) => {
     event.preventDefault();
     productGridViewport.scrollBy({
         left: (event.key === 'ArrowRight' ? 1 : -1) * productGridViewport.clientWidth,
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        behavior: reducedMotionQuery.matches ? 'auto' : 'smooth',
     });
 });
 
-navigationLinks.forEach((link) => {
-    link.addEventListener('click', () => {
-        const linkLocation = new URL(link.href);
-        if (linkLocation.pathname === window.location.pathname && linkLocation.hash === window.location.hash) {
+function resolveTargetSectionId(link, targetElement) {
+    if (link.dataset.navSection && trackedSectionIds.has(link.dataset.navSection)) {
+        return link.dataset.navSection;
+    }
+
+    const ownSection = targetElement.getAttribute('data-scroll-section');
+    if (ownSection && trackedSectionIds.has(ownSection)) {
+        return ownSection;
+    }
+
+    const parentSection = targetElement.closest('[data-scroll-section]')?.getAttribute('data-scroll-section');
+    if (parentSection && trackedSectionIds.has(parentSection)) {
+        return parentSection;
+    }
+
+    return '';
+}
+
+const handledAnchorLinks = new Set([...navigationLinks, ...samePageAnchorLinks]);
+
+handledAnchorLinks.forEach((link) => {
+    link.addEventListener('click', (event) => {
+        if (!link.href) {
+            return;
+        }
+
+        let linkLocation;
+        try {
+            linkLocation = new URL(link.href, window.location.origin);
+        } catch (error) {
+            return;
+        }
+
+        const isSamePage = linkLocation.pathname === window.location.pathname;
+        if (!isSamePage) {
+            return;
+        }
+
+        const hasHashOrNavSection = Boolean(linkLocation.hash || link.dataset.navSection);
+        if (!hasHashOrNavSection) {
+            return;
+        }
+
+        const targetId = linkLocation.hash ? linkLocation.hash.slice(1) : 'beranda';
+        const targetElement = document.getElementById(targetId);
+
+        if (targetElement) {
+            event.preventDefault();
+
+            const targetSectionId = resolveTargetSectionId(link, targetElement);
+            if (targetSectionId) {
+                lockProgrammaticScroll(targetSectionId);
+            }
+
+            targetElement.scrollIntoView({
+                behavior: reducedMotionQuery.matches ? 'auto' : 'smooth',
+                block: 'start',
+            });
+
+            if (linkLocation.hash && window.history?.replaceState) {
+                window.history.replaceState(null, '', linkLocation.hash);
+            } else if (!linkLocation.hash && window.location.hash && window.history?.replaceState) {
+                window.history.replaceState(null, '', window.location.pathname);
+            }
+        } else if (linkLocation.hash === window.location.hash) {
             updateActiveNavigation();
         }
     });
 });
 
-const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-if (!prefersReducedMotion && entranceElements.length > 0) {
-    const pendingEntranceAnimations = new Set(entranceElements);
-    const finishEntranceAnimation = (event) => {
-        if (event.animationName !== 'homepage-fade-up') {
+// Deterministic scroll-spy synced with navbar height + 24px offset
+if (scrollSections.length > 0) {
+    window.addEventListener('scroll', () => {
+        if (isProgrammaticScroll) {
+            if (scrollIdleUnlockTimer !== null) {
+                window.clearTimeout(scrollIdleUnlockTimer);
+            }
+            scrollIdleUnlockTimer = window.setTimeout(unlockProgrammaticScroll, 140);
             return;
         }
 
-        pendingEntranceAnimations.delete(event.currentTarget);
+        scheduleScrollSpyUpdate();
+    }, { passive: true });
 
-        if (pendingEntranceAnimations.size === 0) {
-            document.body.classList.remove('homepage-entrance');
+    window.addEventListener('scrollend', unlockProgrammaticScroll, { passive: true });
+    window.addEventListener('wheel', unlockProgrammaticScroll, { passive: true });
+    window.addEventListener('touchmove', unlockProgrammaticScroll, { passive: true });
+    window.addEventListener('keydown', (event) => {
+        if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) {
+            unlockProgrammaticScroll();
         }
+    });
+}
+
+// Progressive scroll-based reveal via IntersectionObserver (Customer Pages)
+const CUSTOMER_AUTO_REVEAL_SELECTORS = [
+    '.bento-card',
+    '.order-hero-card',
+    '.du-orders-history-item',
+    '.checkout-card',
+    '.checkout-summary',
+    '.checkout-success-card',
+    '.cart-page',
+    '.product-detail-card',
+    '.du-profile-card',
+    '.du-notif-card',
+    '.du-notif-item',
+].join(', ');
+
+let customerRevealObserver = null;
+
+function settleRevealElement(element, delayMs) {
+    const settleDelay = Math.max(0, delayMs) + 480;
+    let settled = false;
+
+    const markSettled = () => {
+        if (settled) {
+            return;
+        }
+        settled = true;
+        element.classList.add('is-reveal-settled');
     };
 
-    entranceElements.forEach((element) => {
-        element.addEventListener('animationend', finishEntranceAnimation);
-        element.addEventListener('animationcancel', finishEntranceAnimation);
-    });
+    element.addEventListener('transitionend', (event) => {
+        if (event.target === element && (event.propertyName === 'transform' || event.propertyName === 'opacity')) {
+            markSettled();
+        }
+    }, { once: true });
 
-    document.body.classList.add('homepage-entrance');
+    window.setTimeout(markSettled, settleDelay);
 }
 
-if (!prefersReducedMotion && 'IntersectionObserver' in window && revealElements.length > 0) {
-    document.body.classList.add('has-scroll-reveal');
-
-    const revealObserver = new IntersectionObserver((entries, observer) => {
-        let batchIndex = 0;
-        entries.forEach((entry) => {
-            if (!entry.isIntersecting) {
-                return;
-            }
-
-            entry.target.style.setProperty('--reveal-delay', `${batchIndex * 50}ms`);
-            batchIndex += 1;
-            entry.target.classList.add('is-revealed');
-            observer.unobserve(entry.target);
-        });
-    }, {
-        rootMargin: '0px 0px -6% 0px',
-        threshold: 0.06,
-    });
-
-    revealElements.forEach((element) => {
-        revealObserver.observe(element);
-    });
-} else {
-    revealElements.forEach((element) => {
-        element.classList.add('is-revealed');
-    });
+function revealElement(element, delayMs) {
+    element.style.setProperty('--reveal-delay', `${Math.max(0, delayMs)}ms`);
+    element.classList.add('is-revealed');
+    settleRevealElement(element, delayMs);
 }
 
-const faqItems = [...document.querySelectorAll('[data-faq-item]')];
+function collectCustomerRevealTargets(root = document) {
+    const scope = root instanceof Element ? root : document;
+    const explicitTargets = [...scope.querySelectorAll('[data-reveal], [data-home-reveal], [data-lazy-reveal]')];
+    const autoTargets = [...scope.querySelectorAll(CUSTOMER_AUTO_REVEAL_SELECTORS)].filter((el) => {
+        if (el.closest('.hero') || el.closest('header')) {
+            return false;
+        }
+        return true;
+    });
 
-faqItems.forEach((item) => {
-    const summary = item.querySelector('.faq-question');
-    const answer = item.querySelector('.faq-answer');
-    if (!summary || !answer) {
+    const unique = new Set([...explicitTargets, ...autoTargets]);
+    return [...unique];
+}
+
+function refreshCustomerReveal(root = document) {
+    const targets = collectCustomerRevealTargets(root);
+    if (targets.length === 0) {
         return;
     }
 
-    let isClosing = false;
-    let isOpening = false;
-    let animationTimer = null;
-    let rafId = null;
+    const viewportLimit = (window.innerHeight || document.documentElement.clientHeight || 800) * 0.94;
+    const noMotion = reducedMotionQuery.matches || !('IntersectionObserver' in window);
 
-    const cleanupAnimation = () => {
-        if (animationTimer !== null) {
-            window.clearTimeout(animationTimer);
-            animationTimer = null;
-        }
-        if (rafId !== null) {
-            window.cancelAnimationFrame(rafId);
-            rafId = null;
-        }
-        answer.removeEventListener('transitionend', handleTransitionEnd);
-    };
-
-    const handleTransitionEnd = (event) => {
-        if (event.target !== answer || event.propertyName !== 'grid-template-rows') {
-            return;
-        }
-
-        cleanupAnimation();
-
-        if (isClosing) {
-            isClosing = false;
-            item.classList.remove('is-closing', 'is-open');
-            item.removeAttribute('open');
-            summary.setAttribute('aria-expanded', 'false');
-        } else if (isOpening) {
-            isOpening = false;
-            item.classList.remove('is-opening');
-            item.classList.add('is-open');
-            summary.setAttribute('aria-expanded', 'true');
-        }
-    };
-
-    const close = () => {
-        cleanupAnimation();
-        isClosing = true;
-        isOpening = false;
-
-        item.classList.remove('is-open', 'is-opening');
-        item.classList.add('is-closing');
-        summary.setAttribute('aria-expanded', 'false');
-
-        answer.addEventListener('transitionend', handleTransitionEnd);
-
-        // Safety fallback timer aligned with 280ms transition
-        animationTimer = window.setTimeout(() => {
-            if (isClosing) {
-                isClosing = false;
-                item.classList.remove('is-closing', 'is-open');
-                item.removeAttribute('open');
-            }
-        }, 300);
-    };
-
-    const open = () => {
-        cleanupAnimation();
-        isOpening = true;
-        isClosing = false;
-
-        item.classList.remove('is-closing', 'is-open');
-        item.classList.add('is-opening');
-        item.setAttribute('open', '');
-        summary.setAttribute('aria-expanded', 'true');
-
-        answer.addEventListener('transitionend', handleTransitionEnd);
-
-        // Double requestAnimationFrame ensures initial 0fr state is painted without forced reflow
-        rafId = window.requestAnimationFrame(() => {
-            rafId = window.requestAnimationFrame(() => {
-                if (isOpening) {
-                    item.classList.remove('is-opening');
-                    item.classList.add('is-open');
-                }
-            });
+    if (noMotion) {
+        targets.forEach((el) => {
+            el.classList.add('is-revealed', 'is-reveal-settled');
         });
+        return;
+    }
 
-        // Safety fallback timer aligned with 280ms transition
-        animationTimer = window.setTimeout(() => {
-            if (isOpening) {
-                isOpening = false;
-                item.classList.remove('is-opening');
-                item.classList.add('is-open');
-            }
-        }, 300);
-    };
+    document.documentElement.classList.add('js-reveal-ready');
 
-    summary.addEventListener('click', (event) => {
-        event.preventDefault();
+    if (!customerRevealObserver) {
+        customerRevealObserver = new IntersectionObserver((entries, observer) => {
+            let batchIndex = 0;
 
-        const isReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (isReducedMotion) {
-            cleanupAnimation();
-            const willOpen = !item.open;
-            item.open = willOpen;
-            item.classList.toggle('is-open', willOpen);
-            item.classList.remove('is-closing', 'is-opening');
-            summary.setAttribute('aria-expanded', String(willOpen));
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) {
+                    return;
+                }
+
+                const explicitDelay = entry.target.getAttribute('data-reveal-delay');
+                const delayMs = explicitDelay !== null ? Number.parseInt(explicitDelay, 10) || 0 : batchIndex * 50;
+                batchIndex += 1;
+
+                revealElement(entry.target, delayMs);
+                observer.unobserve(entry.target);
+            });
+        }, {
+            rootMargin: '0px 0px -40px 0px',
+            threshold: 0.08,
+        });
+    }
+
+    targets.forEach((element) => {
+        if (element.classList.contains('is-revealed')) {
             return;
         }
 
-        if (isClosing) {
-            open();
-        } else if (isOpening) {
-            close();
-        } else if (item.open) {
-            close();
-        } else {
-            open();
+        if (
+            !element.hasAttribute('data-reveal')
+            && !element.hasAttribute('data-home-reveal')
+            && !element.hasAttribute('data-lazy-reveal')
+        ) {
+            element.setAttribute('data-lazy-reveal', '');
         }
+
+        const rect = element.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0 && rect.top <= viewportLimit) {
+            element.classList.add('is-revealed', 'is-reveal-settled');
+            return;
+        }
+
+        customerRevealObserver.observe(element);
+    });
+}
+
+window.duRefreshCustomerReveal = refreshCustomerReveal;
+refreshCustomerReveal(document);
+
+// Smooth FAQ accordion
+const faqItems = [...document.querySelectorAll('[data-faq-item]')];
+
+faqItems.forEach((item) => {
+    const button = item.querySelector('.du-faq-question');
+    if (!button) {
+        return;
+    }
+
+    button.addEventListener('click', () => {
+        const isOpen = item.classList.toggle('is-open');
+        button.setAttribute('aria-expanded', String(isOpen));
     });
 });
 
@@ -354,8 +576,6 @@ productCards.forEach((card) => {
         if (!(event.target instanceof Element)) {
             return;
         }
-
-        document.body.classList.remove('homepage-entrance');
 
         if (event.target.closest(interactiveCardElements)) {
             return;
@@ -392,6 +612,9 @@ function filterProducts() {
     }
 
     updateProductGridPages();
+    if (typeof window.duRefreshCustomerReveal === 'function') {
+        window.duRefreshCustomerReveal(productGrid || document);
+    }
 }
 
 searchInputs.forEach((input) => {
@@ -406,6 +629,66 @@ searchInputs.forEach((input) => {
     });
 });
 
+function applyCategoryFilterSmooth() {
+    if (categorySwitchTimer !== null) {
+        window.clearTimeout(categorySwitchTimer);
+        categorySwitchTimer = null;
+    }
+
+    if (!productGrid || reducedMotionQuery.matches) {
+        filterProducts();
+        if (productGridViewport) {
+            productGridViewport.scrollLeft = 0;
+        }
+        return;
+    }
+
+    productGrid.classList.remove('is-entering');
+    productGrid.classList.add('is-switching');
+
+    categorySwitchTimer = window.setTimeout(() => {
+        categorySwitchTimer = null;
+        filterProducts();
+
+        if (productGridViewport) {
+            productGridViewport.scrollLeft = 0;
+        }
+
+        productGrid.classList.remove('is-switching');
+        productGrid.classList.add('is-entering');
+        void productGrid.offsetHeight;
+
+        window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(() => {
+                productGrid.classList.remove('is-entering');
+            });
+        });
+    }, 120);
+}
+
+function syncCategoryButtonsUI() {
+    let activePill = null;
+
+    categoryButtons.forEach((categoryButton) => {
+        const isSelected = categoryButton.dataset.category === activeCategory;
+        categoryButton.classList.toggle('is-selected', isSelected);
+        categoryButton.setAttribute('aria-pressed', String(isSelected));
+
+        if (isSelected && categoryButton.classList.contains('category-button')) {
+            activePill = categoryButton;
+        }
+    });
+
+    if (activePill) {
+        positionCategoryIndicator(activePill, false);
+        activePill.scrollIntoView({
+            behavior: reducedMotionQuery.matches ? 'auto' : 'smooth',
+            block: 'nearest',
+            inline: 'nearest',
+        });
+    }
+}
+
 categoryButtons.forEach((button) => {
     button.addEventListener('click', () => {
         const isFeatured = button.hasAttribute('data-featured-category');
@@ -413,18 +696,18 @@ categoryButtons.forEach((button) => {
 
         activeCategory = (isFeatured && isAlreadyActive) ? 'all' : button.dataset.category;
 
-        categoryButtons.forEach((categoryButton) => {
-            const isSelected = categoryButton.dataset.category === activeCategory;
-            categoryButton.classList.toggle('is-selected', isSelected);
-            categoryButton.setAttribute('aria-pressed', String(isSelected));
-        });
-        filterProducts();
+        syncCategoryButtonsUI();
+        applyCategoryFilterSmooth();
 
         if (isFeatured) {
-            document.getElementById('katalog')?.scrollIntoView({
-                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-                block: 'start',
-            });
+            const catalogTarget = document.getElementById('katalog');
+            if (catalogTarget) {
+                lockProgrammaticScroll('katalog');
+                catalogTarget.scrollIntoView({
+                    behavior: reducedMotionQuery.matches ? 'auto' : 'smooth',
+                    block: 'start',
+                });
+            }
         }
     });
 });

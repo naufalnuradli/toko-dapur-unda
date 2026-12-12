@@ -55,7 +55,8 @@
             $isCash = in_array($methodRaw, ['cash', 'tunai', 'cod', 'tunai_di_toko'], true);
             $methodLabel = match (true) {
                 $isCash => 'Tunai di Toko',
-                $methodRaw === 'xendit' => 'Xendit',
+                $methodRaw === 'qris' => 'QRIS',
+                $methodRaw === 'bri_va' => 'BRI Virtual Account',
                 filled($order->payment_method) => ucfirst((string) $order->payment_method),
                 default => '-',
             };
@@ -116,29 +117,38 @@
                     <p>Pantau kesiapan paket roti Anda secara seketika sebelum pengambilan di gerai.</p>
                 </div>
 
-                <div class="orders-pill-tabs" role="tablist" aria-label="Filter status pesanan">
+                <div
+                    class="du-orders-tabs"
+                    role="tablist"
+                    aria-label="Filter status pesanan"
+                    data-orders-tabs
+                    data-initial-tab="{{ $activeTab }}"
+                >
+                    <span class="du-orders-tab-pill" aria-hidden="true" data-orders-tab-pill></span>
                     <button
                         type="button"
                         role="tab"
                         id="tab-btn-active"
-                        class="orders-pill-tab {{ $activeTab === 'active' ? 'is-active' : '' }}"
+                        class="du-orders-tab-btn {{ $activeTab === 'active' ? 'is-active' : '' }}"
                         aria-controls="tab-panel-active"
                         aria-selected="{{ $activeTab === 'active' ? 'true' : 'false' }}"
+                        tabindex="{{ $activeTab === 'active' ? '0' : '-1' }}"
                         data-tab-target="active"
                     >
-                        <span class="orders-pill-dot" aria-hidden="true"></span>
+                        <span class="du-orders-tab-dot" aria-hidden="true"></span>
                         <span>Pesanan Berjalan</span>
                     </button>
                     <button
                         type="button"
                         role="tab"
                         id="tab-btn-history"
-                        class="orders-pill-tab {{ $activeTab === 'history' ? 'is-active' : '' }}"
+                        class="du-orders-tab-btn {{ $activeTab === 'history' ? 'is-active' : '' }}"
                         aria-controls="tab-panel-history"
                         aria-selected="{{ $activeTab === 'history' ? 'true' : 'false' }}"
+                        tabindex="{{ $activeTab === 'history' ? '0' : '-1' }}"
                         data-tab-target="history"
                     >
-                        <span class="orders-pill-dot" aria-hidden="true"></span>
+                        <span class="du-orders-tab-dot" aria-hidden="true"></span>
                         <span>Riwayat Selesai ({{ $completedOrders->count() }})</span>
                     </button>
                 </div>
@@ -159,7 +169,7 @@
                 id="tab-panel-active"
                 role="tabpanel"
                 aria-labelledby="tab-btn-active"
-                class="orders-tab-panel active-order-stack"
+                class="du-orders-tab-panel orders-tab-panel active-order-stack"
                 @if ($activeTab !== 'active') hidden @endif
             >
                 @forelse ($activeOrders as $order)
@@ -168,9 +178,14 @@
                         $currentStep = $meta['step'];
                         $verificationCode = substr(str_pad((string) $order->id, 4, '0', STR_PAD_LEFT), -4);
                         $payment = $resolvePaymentInfo($order);
-                        $canContinuePayment = $order->order_status === \App\Models\Order::STATUS_AWAITING_PAYMENT
+                        $canContinueQris = $order->order_status === \App\Models\Order::STATUS_AWAITING_PAYMENT
                             && $order->payment_status === \App\Models\Order::PAYMENT_STATUS_PENDING
-                            && filled($order->xendit_invoice_url);
+                            && $order->payment_method === 'qris'
+                            && filled($order->qris_url);
+                        $canContinueBriVa = $order->order_status === \App\Models\Order::STATUS_AWAITING_PAYMENT
+                            && $order->payment_status === \App\Models\Order::PAYMENT_STATUS_PENDING
+                            && $order->payment_method === 'bri_va'
+                            && filled($order->va_number);
 
                         $pickupHours = '07.00 - 20.00 WIB';
                         if (filled($order->pickup_opens_at) && filled($order->pickup_closes_at)) {
@@ -240,13 +255,20 @@
                                 ? "Pelunasan sebesar Rp " . number_format($order->total_amount, 0, ',', '.') . " via {$payment['methodLabel']} telah terverifikasi."
                                 : ($payment['isCash']
                                     ? 'Silakan lakukan pembayaran tunai langsung di kasir saat mengambil pesanan.'
-                                    : 'Silakan selesaikan pembayaran melalui tautan Xendit agar pesanan dapat diproses.'),
+                                    : "Silakan selesaikan pembayaran {$payment['methodLabel']} agar pesanan dapat segera diproses."),
                             'latest' => $currentStep === 1,
                         ];
                     @endphp
 
                     <div
                         class="active-order-wrapper"
+                        data-realtime-order
+                        data-order-id="{{ $order->id }}"
+                        data-status-url="{{ route('customer.orders.status-realtime', $order) }}"
+                        data-current-status="{{ $order->order_status }}"
+                        data-current-payment-status="{{ $order->payment_status }}"
+                        data-current-step="{{ $currentStep }}"
+                        data-created-time="{{ $createdTimeOnly }}"
                         @if ($highlightOrderId === $order->id) data-highlight-order @endif
                     >
                         {{-- Hero Banner Card: Header & Progress Bar 4 Tahap --}}
@@ -267,16 +289,33 @@
                                 </div>
 
                                 <div class="order-meta-actions">
-                                    <span class="status-pill {{ $meta['pillClass'] }}">
+                                    <span id="order-status-badge-{{ $order->id }}" class="status-pill {{ $meta['pillClass'] }}" data-order-status-badge>
                                         <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 7l1.664-3.328A2 2 0 016.453 2.5h11.094a2 2 0 011.789 1.172L21 7M3 7v11a2 2 0 002 2h14a2 2 0 002-2V7M3 7h18" />
                                         </svg>
-                                        {{ $meta['label'] }}
+                                        <span data-order-status-text>{{ $meta['label'] }}</span>
                                     </span>
 
-                                    @if ($canContinuePayment)
-                                        <a href="{{ $order->xendit_invoice_url }}" target="_blank" rel="noopener noreferrer" class="btn-xendit-pay">
-                                            Lanjut Bayar Xendit
+                                    <a
+                                        id="order-final-receipt-btn-{{ $order->id }}"
+                                        href="{{ route('orders.receipt', $order) }}"
+                                        class="btn-download-receipt-inline"
+                                        data-final-receipt-btn
+                                        hidden
+                                    >
+                                        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                        </svg>
+                                        <span>Unduh Struk (PDF)</span>
+                                    </a>
+
+                                    @if ($canContinueQris)
+                                        <a href="{{ route('customer.orders.qris', $order) }}" class="btn-xendit-pay" data-continue-payment-btn>
+                                            Lanjut Bayar QRIS
+                                        </a>
+                                    @elseif ($canContinueBriVa)
+                                        <a href="{{ route('customer.orders.va', $order) }}" class="btn-xendit-pay" data-continue-payment-btn>
+                                            Lanjut Bayar BRI VA
                                         </a>
                                     @endif
                                 </div>
@@ -285,12 +324,12 @@
                             <div class="stepper-section">
                                 <div class="stepper-header-row">
                                     <span class="stepper-title">ALUR PEMROSESAN PESANAN</span>
-                                    <span class="stepper-subtitle">{{ $meta['stageSummary'] }}</span>
+                                    <span id="order-stepper-subtitle-{{ $order->id }}" class="stepper-subtitle" data-stepper-subtitle>{{ $meta['stageSummary'] }}</span>
                                 </div>
 
                                 <div class="stepper-track-wrap">
                                     <div class="stepper-track-base" aria-hidden="true"></div>
-                                    <div class="stepper-track-fill" style="width: {{ $trackFillPercent }};" aria-hidden="true"></div>
+                                    <div class="stepper-track-fill" data-stepper-fill style="width: {{ $trackFillPercent }};" aria-hidden="true"></div>
 
                                     <div class="stepper-grid">
                                         @foreach ($stepperItems as $stepNum => $stepData)
@@ -299,8 +338,8 @@
                                                     ? 'is-done'
                                                     : ($stepNum === $currentStep ? 'is-current' : 'is-pending');
                                             @endphp
-                                            <div class="step-node {{ $nodeState }}">
-                                                <div class="step-circle" aria-hidden="true">
+                                            <div class="step-node {{ $nodeState }}" data-step-index="{{ $stepNum }}">
+                                                <div class="step-circle" data-step-circle aria-hidden="true">
                                                     @if ($stepNum < $currentStep)
                                                         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.8">
                                                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
@@ -314,8 +353,8 @@
                                                     @endif
                                                 </div>
                                                 <p class="step-label">{{ $stepData['title'] }}</p>
-                                                <p class="step-desc">{{ $stepData['desc'] }}</p>
-                                                <p class="step-caption">{{ $stepData['caption'] }}</p>
+                                                <p class="step-desc" data-step-desc>{{ $stepData['desc'] }}</p>
+                                                <p class="step-caption" data-step-caption>{{ $stepData['caption'] }}</p>
                                             </div>
                                         @endforeach
                                     </div>
@@ -450,11 +489,14 @@
                                                     ?? $item->price
                                                     ?? ($item->quantity > 0 ? (int) round($item->subtotal / $item->quantity) : 0);
                                                 $thumbUrl = $resolveProductThumb($item);
+                                                $itemName = filled($item->product_name)
+                                                    ? $item->product_name
+                                                    : ($item->product?->name ?? 'Produk Dihapus');
                                             @endphp
                                             <div class="order-product-row">
                                                 <div class="order-product-thumb">
                                                     @if ($thumbUrl)
-                                                        <img src="{{ $thumbUrl }}" alt="{{ $item->product_name }}">
+                                                        <img src="{{ $thumbUrl }}" alt="{{ $itemName }}" loading="lazy" decoding="async">
                                                     @else
                                                         <svg width="26" height="26" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                                             <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
@@ -463,7 +505,7 @@
                                                 </div>
 
                                                 <div class="order-product-info">
-                                                    <p class="order-product-name">{{ $item->product_name }}</p>
+                                                    <p class="order-product-name">{{ $itemName }}</p>
                                                     <p class="order-product-qty">{{ $item->quantity }} pcs</p>
                                                     <div class="order-product-prices">
                                                         <span class="order-product-unit">@ Rp {{ number_format($unitPrice, 0, ',', '.') }}</span>
@@ -485,7 +527,7 @@
                                         </div>
                                         <div class="financial-row">
                                             <span class="financial-row-label">Metode Pembayaran</span>
-                                            <span class="financial-row-value">{{ $payment['methodLabel'] }}</span>
+                                            <span class="financial-row-value"><x-payment-logo :method="$order->payment_method" size="md" /></span>
                                         </div>
 
                                         <div class="financial-divider" aria-hidden="true"></div>
@@ -493,13 +535,13 @@
                                         <div class="financial-total-row">
                                             <div>
                                                 <p class="financial-total-label">Total Bayar</p>
-                                                <p class="financial-payment-sub">{{ $payment['statusLabel'] }}</p>
+                                                <p id="order-payment-status-{{ $order->id }}" class="financial-payment-sub" data-order-payment-status>{{ $payment['statusLabel'] }}</p>
                                             </div>
                                             <span class="financial-total-amount">Rp {{ number_format($order->total_amount, 0, ',', '.') }}</span>
                                         </div>
                                     </div>
 
-                                    <a href="{{ route('orders.receipt', $order) }}" class="btn-download-receipt">
+                                    <a id="order-receipt-btn-{{ $order->id }}" href="{{ route('orders.receipt', $order) }}" class="btn-download-receipt" data-order-receipt-btn>
                                         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                         </svg>
@@ -528,7 +570,7 @@
                 id="tab-panel-history"
                 role="tabpanel"
                 aria-labelledby="tab-btn-history"
-                class="orders-tab-panel history-stack"
+                class="du-orders-tab-panel orders-tab-panel history-stack"
                 @if ($activeTab !== 'history') hidden @endif
             >
                 @forelse ($completedOrders as $order)
@@ -536,15 +578,16 @@
                         $payment = $resolvePaymentInfo($order);
                         $isCompletedPaid = $order->payment_status === \App\Models\Order::PAYMENT_STATUS_PAID;
                         $createdAtWib = $order->created_at->timezone('Asia/Jakarta')->translatedFormat('d M Y, H.i') . ' WIB';
+                        $isHistoryInitiallyOpen = (string) old('review_order_id') === (string) $order->id;
                     @endphp
 
-                    <article class="history-card" data-expanded="false">
+                    <div class="du-orders-history-item history-card {{ $isHistoryInitiallyOpen ? 'is-open' : '' }}" data-history-item>
                         <button
                             type="button"
-                            class="history-card-trigger"
-                            aria-expanded="false"
+                            class="history-card-trigger du-orders-history-trigger"
+                            aria-expanded="{{ $isHistoryInitiallyOpen ? 'true' : 'false' }}"
                             aria-controls="history-detail-{{ $order->id }}"
-                            data-history-toggle="history-detail-{{ $order->id }}"
+                            data-history-toggle
                         >
                             <div class="history-card-left">
                                 <div class="history-card-title-row">
@@ -559,86 +602,66 @@
                                     <span>Total Harga</span>
                                     <strong>Rp {{ number_format($order->total_amount, 0, ',', '.') }}</strong>
                                 </div>
-                                <svg class="history-chevron" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <svg class="history-chevron du-orders-history-chevron" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                                 </svg>
                             </div>
                         </button>
 
-                        <div id="history-detail-{{ $order->id }}" class="history-accordion-panel" hidden>
-                            <div class="history-detail-box">
-                                <h3 class="history-detail-heading">Rincian Item Produk</h3>
-                                @foreach ($order->items as $item)
-                                    @php
-                                        $unitPrice = $item->unit_price
-                                            ?? $item->price
-                                            ?? ($item->quantity > 0 ? (int) round($item->subtotal / $item->quantity) : 0);
-                                    @endphp
-                                    <div class="history-item-row">
-                                        <div>
-                                            <strong>{{ $item->product_name }}</strong>
-                                            <div class="order-product-qty">{{ $item->quantity }} × Rp {{ number_format($unitPrice, 0, ',', '.') }}</div>
+                        <div id="history-detail-{{ $order->id }}" class="du-orders-history-body" aria-hidden="{{ $isHistoryInitiallyOpen ? 'false' : 'true' }}" @if (! $isHistoryInitiallyOpen) inert @endif data-history-body>
+                            <div class="du-orders-history-inner">
+                                <div class="du-orders-history-panel-content">
+                                    <a href="{{ route('orders.show', $order) }}" class="history-detail-box du-orders-history-detail-card">
+                                        <div class="du-orders-history-detail-link">
+                                            <span>Rincian Item Produk</span>
+                                            <span class="du-orders-history-detail-cta">
+                                                <span>Lihat Detail</span>
+                                                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                                </svg>
+                                            </span>
                                         </div>
-                                        <strong>Rp {{ number_format($item->subtotal, 0, ',', '.') }}</strong>
+                                        @foreach ($order->items as $item)
+                                            @php
+                                                $unitPrice = $item->unit_price
+                                                    ?? $item->price
+                                                    ?? ($item->quantity > 0 ? (int) round($item->subtotal / $item->quantity) : 0);
+                                            @endphp
+                                            <div class="history-item-row">
+                                                <div>
+                                                    <strong>{{ filled($item->product_name) ? $item->product_name : ($item->product?->name ?? 'Produk Dihapus') }}</strong>
+                                                    <div class="order-product-qty">{{ $item->quantity }} × Rp {{ number_format($unitPrice, 0, ',', '.') }}</div>
+                                                </div>
+                                                <strong>Rp {{ number_format($item->subtotal, 0, ',', '.') }}</strong>
+                                            </div>
+                                        @endforeach
+
+                                        <div class="history-payment-meta">
+                                            <span style="display: inline-flex; align-items: center; gap: 6px;">Metode: <x-payment-logo :method="$order->payment_method" size="sm" /></span>
+                                            <span>Status Pembayaran: <strong>{{ $payment['statusLabel'] }}</strong></span>
+                                        </div>
+                                    </a>
+
+                                    @if ($isCompletedPaid)
+                                        <x-customer.orders.review-card
+                                            :order="$order"
+                                            :resolve-product-thumb="$resolveProductThumb"
+                                            variant="inline"
+                                        />
+                                    @endif
+
+                                    <div class="history-actions">
+                                        <a href="{{ route('orders.receipt', $order) }}" class="btn-history-pdf">
+                                            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                            </svg>
+                                            <span>Unduh Struk (PDF)</span>
+                                        </a>
                                     </div>
-                                @endforeach
-
-                                <div class="history-payment-meta">
-                                    <span>Metode: <strong>{{ $payment['methodLabel'] }}</strong></span>
-                                    <span>Status Pembayaran: <strong>{{ $payment['statusLabel'] }}</strong></span>
                                 </div>
-                            </div>
-
-                            <div class="history-actions">
-                                @if ($isCompletedPaid)
-                                    <button type="button" class="btn-soft-peach" data-review-dialog="review-{{ $order->id }}">
-                                        {{ $order->review ? 'Ubah Ulasan' : 'Beri Ulasan' }}
-                                    </button>
-                                @endif
-                                <a href="{{ route('orders.receipt', $order) }}" class="btn-history-pdf">
-                                    <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                    </svg>
-                                    <span>Unduh Struk (PDF)</span>
-                                </a>
                             </div>
                         </div>
-                    </article>
-
-                    @if ($isCompletedPaid)
-                        <dialog class="review-dialog" id="review-{{ $order->id }}" aria-labelledby="review-{{ $order->id }}-title">
-                            <form method="dialog" class="review-dialog-backdrop"><button aria-label="Tutup form ulasan"></button></form>
-                            <div class="review-dialog-content">
-                                <div class="review-dialog-header">
-                                    <div>
-                                        <p class="card-eyebrow">Pesanan #{{ $order->id }}</p>
-                                        <h2 id="review-{{ $order->id }}-title">Bagikan ulasan Anda</h2>
-                                    </div>
-                                    <form method="dialog"><button class="review-close" aria-label="Tutup form ulasan">×</button></form>
-                                </div>
-                                <form method="POST" action="{{ route('orders.reviews.store', $order) }}" class="review-form">
-                                    @csrf
-                                    @method('PUT')
-                                    <fieldset>
-                                        <legend>Rating</legend>
-                                        <div class="review-rating">
-                                            @for ($rating = 1; $rating <= 5; $rating++)
-                                                <label>
-                                                    <input type="radio" name="rating" value="{{ $rating }}" @checked(old('rating', $order->review?->rating ?? 5) === $rating)>
-                                                    <span>{{ $rating }} <span aria-hidden="true">★</span></span>
-                                                </label>
-                                            @endfor
-                                        </div>
-                                        @error('rating')<p class="review-error">{{ $message }}</p>@enderror
-                                    </fieldset>
-                                    <label for="review-body-{{ $order->id }}">Ulasan</label>
-                                    <textarea id="review-body-{{ $order->id }}" name="body" rows="5" required minlength="10" maxlength="1000">{{ old('body', $order->review?->body) }}</textarea>
-                                    @error('body')<p class="review-error">{{ $message }}</p>@enderror
-                                    <button class="btn-history-pdf" type="submit">Simpan ulasan</button>
-                                </form>
-                            </div>
-                        </dialog>
-                    @endif
+                    </div>
                 @empty
                     <div class="orders-empty-card">
                         <h2>Belum ada riwayat pesanan selesai</h2>

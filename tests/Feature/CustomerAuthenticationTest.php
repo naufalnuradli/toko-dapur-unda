@@ -42,6 +42,40 @@ class CustomerAuthenticationTest extends TestCase
             ->assertRedirect(route('home'));
     }
 
+    public function test_authenticated_admin_is_redirected_to_admin_dashboard_from_login_and_registration(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'email' => 'admin@example.test',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('login'))
+            ->assertRedirect(route('admin.dashboard'));
+
+        $this->get(route('register'))
+            ->assertRedirect(route('admin.dashboard'));
+    }
+
+    public function test_admin_is_redirected_directly_to_admin_dashboard_after_login(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'email' => 'admin@example.test',
+            'password' => Hash::make('AdminPassword!2026'),
+        ]);
+
+        $response = $this->from(route('login'))
+            ->withSession(['url.intended' => route('home')])
+            ->post(route('login.store'), [
+                'email' => 'admin@example.test',
+                'password' => 'AdminPassword!2026',
+            ]);
+
+        $response->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticatedAs($admin, 'web');
+    }
+
     public function test_login_requires_an_email_and_password(): void
     {
         $response = $this->from(route('login'))

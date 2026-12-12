@@ -7,8 +7,9 @@ use App\Models\Notification;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\MidtransService;
 use App\Services\OrderStockService;
-use App\Services\XenditService;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +22,7 @@ class OrderController extends Controller
 {
     public function store(
         CheckoutRequest $request,
-        XenditService $xendit,
+        MidtransService $midtrans,
         OrderStockService $stock,
     ): JsonResponse|RedirectResponse {
         abort_unless(auth()->check(), 401);
@@ -44,6 +45,36 @@ class OrderController extends Controller
             return response()->json([
                 'message' => 'Pesanan sebelumnya telah berakhir. Silakan buat pesanan baru.',
             ], 409);
+        }
+
+        if ($order === null) {
+            $activeOrder = Order::activeForUser($customerId);
+
+            if ($activeOrder !== null) {
+                $orderCode = $activeOrder->orderCode();
+                $orderUrl = route('orders.show', $activeOrder);
+                $message = 'Anda masih memiliki pesanan aktif yang sedang diproses. Selesaikan pesanan tersebut terlebih dahulu sebelum membuat pesanan baru.';
+
+                if ($request->expectsJson() || $request->wantsJson()) {
+                    return response()->json([
+                        'code' => 'ACTIVE_ORDER_EXISTS',
+                        'message' => $message,
+                        'order_code' => $orderCode,
+                        'order_url' => $orderUrl,
+                        'active_order_id' => $activeOrder->id,
+                        'active_order_code' => $orderCode,
+                        'active_order_url' => $orderUrl,
+                        'errors' => [
+                            'active_order' => [$message],
+                        ],
+                    ], 422);
+                }
+
+                return redirect()->back()->with('active_order_modal', [
+                    'order_code' => $orderCode,
+                    'order_url' => $orderUrl,
+                ]);
+            }
         }
 
         $cart = Validator::make(
@@ -96,6 +127,19 @@ class OrderController extends Controller
                     }
 
                     return $existingOrder;
+                }
+
+                $activeOrder = Order::query()
+                    ->where('user_id', $customerId)
+                    ->active()
+                    ->lockForUpdate()
+                    ->latest()
+                    ->first();
+
+                if ($activeOrder !== null) {
+                    throw ValidationException::withMessages([
+                        'active_order' => "Anda masih memiliki pesanan aktif ({$activeOrder->orderCode()}) yang sedang berjalan. Selesaikan pesanan tersebut terlebih dahulu sebelum membuat pesanan baru.",
+                    ]);
                 }
 
                 $products = Product::query()
@@ -179,13 +223,20 @@ class OrderController extends Controller
                     $product->save();
                 }
 
+                if (! $isCashPayment) {
+                    $order->midtrans_order_id = 'DUNDA-'.$order->id;
+                    $order->save();
+                }
+
                 Notification::query()->create([
                     'user_id' => $customerId,
                     'order_id' => $order->id,
                     'title' => "Pesanan #{$order->id} Berhasil Dibuat",
-                    'message' => $isCashPayment
-                        ? 'Pesanan Anda dengan metode Tunai di Toko (Rp '.number_format($totalAmount, 0, ',', '.').') telah diterima dan masuk antrean outlet.'
-                        : 'Pesanan Anda (Rp '.number_format($totalAmount, 0, ',', '.').') berhasil dibuat. Selesaikan pembayaran Xendit agar pesanan segera diproses.',
+                    'message' => match (true) {
+                        $isCashPayment => 'Pesanan Anda dengan metode Tunai di Toko (Rp '.number_format($totalAmount, 0, ',', '.').') telah diterima dan masuk antrean outlet.',
+                        $paymentMethod === 'bri_va' => 'Pesanan Anda (Rp '.number_format($totalAmount, 0, ',', '.').') berhasil dibuat. Selesaikan pembayaran BRI Virtual Account agar pesanan segera diproses.',
+                        default => 'Pesanan Anda (Rp '.number_format($totalAmount, 0, ',', '.').') berhasil dibuat. Selesaikan pembayaran QRIS agar pesanan segera diproses.',
+                    },
                     'type' => Notification::TYPE_ORDER_CREATED,
                     'action_url' => '/pesanan',
                 ]);
@@ -228,60 +279,76 @@ class OrderController extends Controller
             ], 409);
         }
 
-        if ($order->payment_method !== 'cash' && $order->payment_status === Order::PAYMENT_STATUS_PENDING) {
-            try {
-                $invoiceUrl = $order->xendit_invoice_url ?? $xendit->createInvoice($order);
-            } catch (Throwable $exception) {
-                report($exception);
+        if ($order->payment_method === 'qris' && $order->payment_status === Order::PAYMENT_STATUS_PENDING) {
+            if ($order->qris_url === null) {
+                try {
+                    $qrisCharge = $midtrans->createQrisCharge($order);
+                } catch (Throwable $exception) {
+                    report($exception);
 
-                $stockWasReleased = DB::transaction(function () use ($order, $stock): bool {
+                    $stockWasReleased = DB::transaction(function () use ($order, $stock): bool {
+                        $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+                        if (
+                            $lockedOrder->payment_status !== Order::PAYMENT_STATUS_PAID
+                            && $lockedOrder->order_status !== Order::STATUS_CANCELLED
+                        ) {
+                            $stock->restoreReservedStock($lockedOrder);
+                            $lockedOrder->order_status = Order::STATUS_CANCELLED;
+                            $lockedOrder->payment_status = Order::PAYMENT_STATUS_FAILED;
+                            $lockedOrder->checkout_idempotency_key = null;
+                            $lockedOrder->save();
+
+                            return true;
+                        }
+
+                        return false;
+                    }, attempts: 3);
+
+                    if (! $stockWasReleased) {
+                        return response()->json([
+                            'message' => 'Status pesanan berubah saat pembayaran disiapkan. Periksa halaman status pesanan sebelum mencoba kembali.',
+                        ], 409);
+                    }
+
+                    return response()->json([
+                        'message' => 'Layanan pembayaran QRIS sedang tidak tersedia. Stok telah dilepas; silakan coba lagi.',
+                    ], 502);
+                }
+
+                $order = DB::transaction(function () use ($order, $qrisCharge): Order {
                     $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
 
                     if (
-                        $lockedOrder->payment_status !== Order::PAYMENT_STATUS_PAID
-                        && $lockedOrder->order_status !== Order::STATUS_CANCELLED
+                        $lockedOrder->order_status !== Order::STATUS_CANCELLED
+                        && $lockedOrder->payment_status === Order::PAYMENT_STATUS_PENDING
+                        && $lockedOrder->qris_url === null
                     ) {
-                        $stock->restoreReservedStock($lockedOrder);
-                        $lockedOrder->order_status = Order::STATUS_CANCELLED;
-                        $lockedOrder->payment_status = Order::PAYMENT_STATUS_FAILED;
-                        $lockedOrder->checkout_idempotency_key = null;
-                        $lockedOrder->save();
+                        $lockedOrder->midtrans_order_id = $qrisCharge['order_id'] ?? $lockedOrder->midtrans_order_id ?? ('DUNDA-'.$lockedOrder->id);
+                        $lockedOrder->midtrans_transaction_id = $qrisCharge['transaction_id'] ?? $lockedOrder->midtrans_transaction_id;
+                        $lockedOrder->qris_url = $qrisCharge['qr_url'];
+                        $lockedOrder->qr_string = $qrisCharge['qr_string'] ?? null;
 
-                        return true;
+                        if (is_string($qrisCharge['expiry_time'] ?? null) && $qrisCharge['expiry_time'] !== '') {
+                            try {
+                                $lockedOrder->payment_expires_at = CarbonImmutable::parse($qrisCharge['expiry_time'], 'Asia/Jakarta')->utc();
+                            } catch (Throwable) {
+                                // Keep default 15-minute expiry when Midtrans expiry_time cannot be parsed.
+                            }
+                        }
+
+                        $lockedOrder->save();
                     }
 
-                    return false;
+                    return $lockedOrder;
                 }, attempts: 3);
-
-                if (! $stockWasReleased) {
-                    return response()->json([
-                        'message' => 'Status pesanan berubah saat pembayaran disiapkan. Periksa halaman status pesanan sebelum mencoba kembali.',
-                    ], 409);
-                }
-
-                return response()->json([
-                    'message' => 'Layanan pembayaran sedang tidak tersedia. Stok telah dilepas; silakan coba lagi.',
-                ], 502);
             }
 
-            $order = DB::transaction(function () use ($order, $invoiceUrl): Order {
-                $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
+            if ($order->qris_url !== null) {
+                $qrisPageUrl = route('customer.orders.qris', $order);
 
-                if (
-                    $lockedOrder->order_status !== Order::STATUS_CANCELLED
-                    && $lockedOrder->payment_status === Order::PAYMENT_STATUS_PENDING
-                    && $lockedOrder->xendit_invoice_url === null
-                ) {
-                    $lockedOrder->xendit_invoice_url = $invoiceUrl;
-                    $lockedOrder->save();
-                }
-
-                return $lockedOrder;
-            }, attempts: 3);
-
-            if ($order->xendit_invoice_url !== null) {
                 if (! $request->expectsJson()) {
-                    return redirect()->away($order->xendit_invoice_url);
+                    return redirect()->to($qrisPageUrl);
                 }
 
                 return response()->json([
@@ -290,7 +357,93 @@ class OrderController extends Controller
                     'payment_status' => $order->payment_status,
                     'total_amount' => $order->total_amount,
                     'pickup_date' => $order->pickup_date->toDateString(),
-                    'invoice_url' => $order->xendit_invoice_url,
+                    'redirect_url' => $qrisPageUrl,
+                    'qris_url' => $order->qris_url,
+                ], $isExistingOrder ? 200 : 201);
+            }
+        }
+
+        if ($order->payment_method === 'bri_va' && $order->payment_status === Order::PAYMENT_STATUS_PENDING) {
+            if ($order->va_number === null) {
+                try {
+                    $vaCharge = $midtrans->createBriVaCharge($order);
+                } catch (Throwable $exception) {
+                    report($exception);
+
+                    $stockWasReleased = DB::transaction(function () use ($order, $stock): bool {
+                        $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+                        if (
+                            $lockedOrder->payment_status !== Order::PAYMENT_STATUS_PAID
+                            && $lockedOrder->order_status !== Order::STATUS_CANCELLED
+                        ) {
+                            $stock->restoreReservedStock($lockedOrder);
+                            $lockedOrder->order_status = Order::STATUS_CANCELLED;
+                            $lockedOrder->payment_status = Order::PAYMENT_STATUS_FAILED;
+                            $lockedOrder->checkout_idempotency_key = null;
+                            $lockedOrder->save();
+
+                            return true;
+                        }
+
+                        return false;
+                    }, attempts: 3);
+
+                    if (! $stockWasReleased) {
+                        return response()->json([
+                            'message' => 'Status pesanan berubah saat pembayaran disiapkan. Periksa halaman status pesanan sebelum mencoba kembali.',
+                        ], 409);
+                    }
+
+                    return response()->json([
+                        'message' => 'Layanan pembayaran BRI Virtual Account sedang tidak tersedia. Stok telah dilepas; silakan coba lagi.',
+                    ], 502);
+                }
+
+                $order = DB::transaction(function () use ($order, $vaCharge): Order {
+                    $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+                    if (
+                        $lockedOrder->order_status !== Order::STATUS_CANCELLED
+                        && $lockedOrder->payment_status === Order::PAYMENT_STATUS_PENDING
+                        && $lockedOrder->va_number === null
+                    ) {
+                        $lockedOrder->midtrans_order_id = $vaCharge['order_id'] ?? $lockedOrder->midtrans_order_id ?? ('DUNDA-'.$lockedOrder->id);
+                        $lockedOrder->midtrans_transaction_id = $vaCharge['transaction_id'] ?? $lockedOrder->midtrans_transaction_id;
+                        $lockedOrder->va_number = $vaCharge['va_number'];
+                        $lockedOrder->va_bank = $vaCharge['bank'] ?? 'bri';
+
+                        if (is_string($vaCharge['expiry_time'] ?? null) && $vaCharge['expiry_time'] !== '') {
+                            try {
+                                $lockedOrder->payment_expires_at = CarbonImmutable::parse($vaCharge['expiry_time'], 'Asia/Jakarta')->utc();
+                            } catch (Throwable) {
+                                // Keep default 15-minute expiry when Midtrans expiry_time cannot be parsed.
+                            }
+                        }
+
+                        $lockedOrder->save();
+                    }
+
+                    return $lockedOrder;
+                }, attempts: 3);
+            }
+
+            if ($order->va_number !== null) {
+                $vaPageUrl = route('customer.orders.va', $order);
+
+                if (! $request->expectsJson()) {
+                    return redirect()->to($vaPageUrl);
+                }
+
+                return response()->json([
+                    'order_id' => $order->id,
+                    'order_status' => $order->order_status,
+                    'payment_status' => $order->payment_status,
+                    'total_amount' => $order->total_amount,
+                    'pickup_date' => $order->pickup_date->toDateString(),
+                    'redirect_url' => $vaPageUrl,
+                    'va_number' => $order->va_number,
+                    'va_bank' => $order->va_bank ?? 'bri',
                 ], $isExistingOrder ? 200 : 201);
             }
         }

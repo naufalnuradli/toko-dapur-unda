@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateProductRequest;
 use App\Models\OrderItem;
 use App\Models\Product;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -20,20 +21,22 @@ use RuntimeException;
 
 class ProductController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         $categoryOptions = $this->categoryOptions();
         $search = $request->query('search');
         $search = is_string($search) ? mb_substr(trim($search), 0, 100) : '';
         $category = $request->query('category');
         $stockStatus = $request->query('stock_status');
+        $sort = $request->query('sort');
 
         $productsQuery = Product::query();
 
         if ($search !== '') {
             $productsQuery->where(function ($query) use ($search): void {
                 $query->where('name', 'like', "%{$search}%")
-                    ->orWhere('slug', 'like', "%{$search}%");
+                    ->orWhere('slug', 'like', "%{$search}%")
+                    ->orWhere('category', 'like', "%{$search}%");
             });
         }
 
@@ -53,22 +56,67 @@ class ProductController extends Controller
             $stockStatus = null;
         }
 
+        match ($sort) {
+            'stock_asc' => $productsQuery->orderBy('stock')->orderBy('name'),
+            'stock_desc' => $productsQuery->orderByDesc('stock')->orderBy('name'),
+            'price_asc' => $productsQuery->orderBy('price')->orderBy('name'),
+            'price_desc' => $productsQuery->orderByDesc('price')->orderBy('name'),
+            default => $productsQuery->orderBy('name'),
+        };
+
+        if (! in_array($sort, ['name_asc', 'stock_asc', 'stock_desc', 'price_asc', 'price_desc'], true)) {
+            $sort = 'name_asc';
+        }
+
         $products = $productsQuery
-            ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
 
-        return view('admin.products.index', [
+        $totalVariants = Product::query()->count();
+        $categoryCounts = Product::query()
+            ->select('category', DB::raw('COUNT(*) as aggregate'))
+            ->whereNotNull('category')
+            ->groupBy('category')
+            ->pluck('aggregate', 'category');
+
+        $categoryTabs = collect([
+            [
+                'category' => null,
+                'label' => 'Semua',
+                'count' => $totalVariants,
+            ],
+        ])->merge($categoryOptions->map(fn (string $option): array => [
+            'category' => $option,
+            'label' => $option,
+            'count' => (int) $categoryCounts->get($option, 0),
+        ]))->values();
+
+        $viewData = [
             'products' => $products,
             'categoryOptions' => $categoryOptions,
+            'categoryTabs' => $categoryTabs,
             'selectedCategory' => $category,
             'selectedStockStatus' => $stockStatus,
+            'selectedSort' => $sort,
             'search' => $search,
-            'totalVariants' => Product::query()->count(),
+            'totalVariants' => $totalVariants,
             'totalStock' => Product::query()->sum('stock'),
             'lowStockCount' => Product::query()->where('stock', '>', 0)->where('stock', '<', 5)->count(),
             'outOfStockCount' => Product::query()->where('stock', 0)->count(),
-        ]);
+        ];
+
+        if ($request->ajax() || $request->boolean('partial')) {
+            return response()->json([
+                'html' => view('admin.products.partials.product-list', $viewData)->render(),
+                'selectedCategory' => $category ?? '',
+                'selectedStockStatus' => $stockStatus ?? '',
+                'counts' => $categoryTabs->mapWithKeys(fn (array $tab): array => [
+                    (string) ($tab['category'] ?? '') => $tab['count'],
+                ])->all(),
+            ]);
+        }
+
+        return view('admin.products.index', $viewData);
     }
 
     public function create(): View
@@ -84,6 +132,11 @@ class ProductController extends Controller
         $validated = $request->validated();
         $image = $validated['image'] ?? null;
         unset($validated['image']);
+
+        if (($validated['category'] ?? null) === '__new__') {
+            $validated['category'] = trim((string) ($validated['new_category'] ?? ''));
+        }
+        unset($validated['new_category']);
 
         $validated['slug'] = $this->uniqueSlug($validated['name']);
         $validated['image'] = $this->storeImage($image);
@@ -109,6 +162,11 @@ class ProductController extends Controller
         $image = $validated['image'] ?? null;
         unset($validated['image']);
 
+        if (($validated['category'] ?? null) === '__new__') {
+            $validated['category'] = trim((string) ($validated['new_category'] ?? ''));
+        }
+        unset($validated['new_category']);
+
         $oldImage = $product->image;
         $validated['slug'] = $this->uniqueSlug($validated['name'], $product);
 
@@ -131,17 +189,12 @@ class ProductController extends Controller
     {
         $image = DB::transaction(function () use ($product): ?string {
             $lockedProduct = Product::query()->lockForUpdate()->findOrFail($product->id);
-
-            if (OrderItem::query()->where('product_id', $lockedProduct->id)->exists()) {
-                throw ValidationException::withMessages([
-                    'product' => 'Produk yang sudah tercatat dalam pesanan tidak dapat dihapus.',
-                ]);
-            }
+            $hasOrderItems = OrderItem::query()->where('product_id', $lockedProduct->id)->exists();
 
             $imagePath = $lockedProduct->image;
             $lockedProduct->delete();
 
-            return $imagePath;
+            return $hasOrderItems ? null : $imagePath;
         }, attempts: 3);
 
         $this->deleteStoredImage($image);
@@ -170,7 +223,7 @@ class ProductController extends Controller
         $slug = $baseSlug;
         $suffix = 2;
 
-        while (Product::query()
+        while (Product::withTrashed()
             ->where('slug', $slug)
             ->when($except !== null, fn ($query) => $query->where('id', '!=', $except->id))
             ->exists()) {

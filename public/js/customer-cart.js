@@ -130,6 +130,18 @@ function updateCartBadge(items) {
     });
 }
 
+function triggerCartBadgePop() {
+    cartBadges.forEach((badge) => {
+        if (badge.hidden) {
+            return;
+        }
+
+        badge.classList.remove('du-cart-pop');
+        void badge.offsetWidth;
+        badge.classList.add('du-cart-pop');
+    });
+}
+
 function notifyCartChanged(items) {
     updateCartBadge(items);
     window.dispatchEvent(new Event('customer-cart:updated'));
@@ -327,6 +339,7 @@ function createCartItem(item) {
     image.src = product.image;
     image.alt = product.name;
     image.loading = 'lazy';
+    image.decoding = 'async';
 
     const details = document.createElement('div');
     details.className = 'cart-item-details';
@@ -424,10 +437,172 @@ function renderCart(cart = readCart()) {
     cartPage.querySelector('[data-cart-total-amount]').textContent = formatCurrency(totalAmount);
 }
 
+function openGuestLoginModal() {
+    const modal = document.querySelector('[data-guest-login-modal]');
+    if (!modal) {
+        return;
+    }
+
+    modal.hidden = false;
+    const primaryLink = modal.querySelector('.du-guest-modal-btn-primary');
+    if (primaryLink instanceof HTMLElement) {
+        primaryLink.focus();
+    }
+}
+
+function closeGuestLoginModal() {
+    const modal = document.querySelector('[data-guest-login-modal]');
+    if (!modal) {
+        return;
+    }
+
+    modal.hidden = true;
+}
+
+function openActiveOrderModal({ orderCode = '', orderUrl = '' } = {}) {
+    const modal = document.getElementById('duActiveOrderModal');
+    if (!modal) {
+        return;
+    }
+
+    const codeBadge = document.getElementById('duActiveOrderCode');
+    const orderLink = document.getElementById('duActiveOrderLink');
+    const fallbackUrl = window.customerAuthState?.ordersUrl || '/pesanan';
+
+    if (codeBadge) {
+        codeBadge.textContent = typeof orderCode === 'string' ? orderCode.trim() : '';
+    }
+
+    if (orderLink instanceof HTMLAnchorElement) {
+        orderLink.href = typeof orderUrl === 'string' && orderUrl.trim() !== '' ? orderUrl : fallbackUrl;
+    }
+
+    modal.hidden = false;
+    if (orderLink instanceof HTMLElement) {
+        orderLink.focus();
+    }
+}
+
+function closeActiveOrderModal() {
+    const modal = document.getElementById('duActiveOrderModal');
+    if (!modal) {
+        return;
+    }
+
+    modal.hidden = true;
+}
+
+document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) {
+        return;
+    }
+
+    if (event.target.closest('[data-guest-modal-close]')) {
+        closeGuestLoginModal();
+        return;
+    }
+
+    if (event.target.closest('[data-active-order-modal-close]')) {
+        closeActiveOrderModal();
+        return;
+    }
+
+    const guestModal = document.querySelector('[data-guest-login-modal]');
+    if (guestModal && !guestModal.hidden && event.target === guestModal) {
+        closeGuestLoginModal();
+        return;
+    }
+
+    const activeOrderModal = document.getElementById('duActiveOrderModal');
+    if (activeOrderModal && !activeOrderModal.hidden && event.target === activeOrderModal) {
+        closeActiveOrderModal();
+    }
+});
+
+document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') {
+        return;
+    }
+
+    const guestModal = document.querySelector('[data-guest-login-modal]');
+    if (guestModal && !guestModal.hidden) {
+        closeGuestLoginModal();
+    }
+
+    const activeOrderModal = document.getElementById('duActiveOrderModal');
+    if (activeOrderModal && !activeOrderModal.hidden) {
+        closeActiveOrderModal();
+    }
+});
+
+async function requestAddItem(slug, requestedQuantity) {
+    const authState = window.customerAuthState;
+    if (!authState?.isAuthenticated) {
+        openGuestLoginModal();
+
+        return { success: false, guestBlocked: true, message: '' };
+    }
+
+    try {
+        const csrfToken = authState.csrfToken
+            || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+            || '';
+
+        const response = await fetch(authState.cartAddUrl || '/keranjang/tambah', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+            },
+            body: JSON.stringify({ slug, quantity: requestedQuantity }),
+        });
+
+        if (response.status === 401) {
+            openGuestLoginModal();
+
+            return { success: false, guestBlocked: true, message: '' };
+        }
+
+        if (!response.ok) {
+            let errorMessage = 'Tidak dapat menambahkan produk ke keranjang.';
+            try {
+                const payload = await response.json();
+                if (response.status === 422 && payload?.code === 'ACTIVE_ORDER_EXISTS') {
+                    openActiveOrderModal({
+                        orderCode: payload.order_code || payload.active_order_code || '',
+                        orderUrl: payload.order_url || payload.active_order_url || authState.ordersUrl || '/pesanan',
+                    });
+
+                    return { success: false, guestBlocked: false, activeOrderBlocked: true, message: '' };
+                }
+
+                if (typeof payload?.message === 'string' && payload.message.trim() !== '') {
+                    errorMessage = payload.message;
+                }
+            } catch {
+                // Keep fallback message when response body is not JSON.
+            }
+
+            return { success: false, guestBlocked: false, activeOrderBlocked: false, message: errorMessage };
+        }
+    } catch {
+        return { success: false, guestBlocked: false, message: 'Gagal memeriksa status keranjang. Silakan coba lagi.' };
+    }
+
+    const result = addItem(slug, requestedQuantity);
+    if (result.success) {
+        triggerCartBadgePop();
+    }
+
+    return result;
+}
+
 const initialCart = readCart();
 updateCartBadge(initialCart.items);
 
-document.addEventListener('click', (event) => {
+document.addEventListener('click', async (event) => {
     if (!(event.target instanceof Element)) {
         return;
     }
@@ -438,7 +613,11 @@ document.addEventListener('click', (event) => {
     }
 
     event.stopPropagation();
-    const result = addItem(addButton.dataset.productSlug, Number(addButton.dataset.productQuantity));
+    const result = await requestAddItem(addButton.dataset.productSlug, Number(addButton.dataset.productQuantity));
+    if (result.guestBlocked || result.activeOrderBlocked) {
+        return;
+    }
+
     showToast(result.message, result.success ? 'success' : 'error');
 });
 
@@ -608,9 +787,21 @@ if (cartPage) {
     renderCart(initialCart);
 }
 
+if (window.duActiveOrderModalFlash && typeof window.duActiveOrderModalFlash === 'object') {
+    openActiveOrderModal({
+        orderCode: window.duActiveOrderModalFlash.order_code || '',
+        orderUrl: window.duActiveOrderModalFlash.order_url || '',
+    });
+}
+
 window.CustomerCart = {
     addItem,
+    requestAddItem,
     updateQuantity,
     removeItem,
     showToast,
+    openGuestLoginModal,
+    closeGuestLoginModal,
+    openActiveOrderModal,
+    closeActiveOrderModal,
 };

@@ -31,7 +31,7 @@ class OrderStockService
             ->sort()
             ->values();
 
-        $products = Product::query()
+        $products = Product::withTrashed()
             ->whereIn('id', $productIds)
             ->orderBy('id')
             ->lockForUpdate()

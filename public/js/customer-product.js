@@ -65,7 +65,7 @@ if (purchasePanel) {
     decreaseButton.addEventListener('click', () => adjustQuantity(-1));
     increaseButton.addEventListener('click', () => adjustQuantity(1));
 
-    addToCartButton.addEventListener('click', () => {
+    addToCartButton.addEventListener('click', async () => {
         if (maximumQuantity < 1) {
             return;
         }
@@ -74,12 +74,16 @@ if (purchasePanel) {
         const quantityWasCappedBeforeAdding = quantityWasCapped;
         quantityWasCapped = false;
 
-        const result = window.CustomerCart.addItem(
+        const result = await window.CustomerCart.requestAddItem(
             purchasePanel.dataset.productSlug,
             Number(quantityInput.value),
         );
 
-        const message = quantityWasCappedBeforeAdding
+        if (result.guestBlocked || result.activeOrderBlocked) {
+            return;
+        }
+
+        const message = quantityWasCappedBeforeAdding && result.success
             ? `${result.message} Jumlah disesuaikan dengan stok (${maximumQuantity} pcs).`
             : result.message;
 
