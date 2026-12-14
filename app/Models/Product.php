@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Product extends Model
 {
     use SoftDeletes;
+
     /**
      * Get the attributes that should be cast.
      *

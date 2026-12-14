@@ -15,17 +15,20 @@ use App\Http\Controllers\CustomerNotificationController;
 use App\Http\Controllers\CustomerOrderController;
 use App\Http\Controllers\CustomerProfileController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MidtransNotificationController;
 use App\Http\Controllers\OrderController;
 use App\Http\Middleware\BlockAdminCheckout;
 use App\Http\Middleware\ThrottleCustomerLogin;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\Review;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Str;
 
 Route::get('/', HomeController::class)->name('home');
+
+Route::post('/midtrans/notification', MidtransNotificationController::class)
+    ->middleware('throttle:120,1')
+    ->name('midtrans.notification.web');
 
 Route::get('/produk/{slug}', function (string $slug) {
     $product = Product::query()->where('slug', $slug)->firstOrFail();

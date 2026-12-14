@@ -35,7 +35,7 @@ class Review extends Model
     /**
      * Scope a query to only include reviews from completed and paid orders matching the buyer.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder<static>  $query
+     * @param  Builder<static>  $query
      */
     public function scopeForCompletedOrders(Builder $query): void
     {

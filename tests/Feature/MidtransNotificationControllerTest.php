@@ -111,12 +111,139 @@ class MidtransNotificationControllerTest extends TestCase
         ]);
     }
 
-    private function createOnlineOrder(): Order
+    public function test_sandbox_dashboard_test_notification_on_web_route_returns_200_without_csrf_or_auth(): void
+    {
+        $response = $this->post('/midtrans/notification', [
+            'transaction_time' => '2026-12-15 03:50:00',
+            'transaction_status' => 'settlement',
+            'transaction_id' => 'test-trx-12345',
+            'status_message' => 'midtrans payment notification',
+            'status_code' => '200',
+            'signature_key' => str_repeat('a', 128),
+            'payment_type' => 'gopay',
+            'order_id' => 'payment_notif_test_G123456789_abc123',
+            'gross_amount' => '10000.00',
+            'fraud_status' => 'accept',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('status', 'ok')
+            ->assertJsonPath('order_id', 'payment_notif_test_G123456789_abc123');
+    }
+
+    public function test_valid_notification_for_unknown_order_returns_200_ignored(): void
+    {
+        config()->set('services.midtrans.server_key', 'test-server-key');
+
+        $orderId = 'DUNDA-999999';
+        $statusCode = '200';
+        $grossAmount = '25000.00';
+
+        $this->postJson(route('midtrans.notification.web'), [
+            'order_id' => $orderId,
+            'transaction_id' => 'trx-unknown-1',
+            'transaction_status' => 'settlement',
+            'status_code' => $statusCode,
+            'gross_amount' => $grossAmount,
+            'signature_key' => hash('sha512', $orderId.$statusCode.$grossAmount.'test-server-key'),
+            'payment_type' => 'qris',
+        ])
+            ->assertOk()
+            ->assertJsonPath('status', 'ignored')
+            ->assertJsonPath('order_id', $orderId);
+    }
+
+    public function test_duplicate_settlement_notification_is_idempotent(): void
+    {
+        config()->set('services.midtrans.server_key', 'test-server-key');
+        $order = $this->createOnlineOrder();
+        $notification = $this->notificationFor($order, 'settlement', '200');
+
+        $this->postJson(route('midtrans.notification.web'), $notification)
+            ->assertOk()
+            ->assertJsonPath('payment_status', Order::PAYMENT_STATUS_PAID)
+            ->assertJsonPath('order_status', Order::STATUS_AWAITING_PROCESSING);
+
+        $this->postJson(route('midtrans.notification.web'), $notification)
+            ->assertOk()
+            ->assertJsonPath('payment_status', Order::PAYMENT_STATUS_PAID)
+            ->assertJsonPath('order_status', Order::STATUS_AWAITING_PROCESSING);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $order->items()->firstOrFail()->product_id,
+            'stock' => 3,
+        ]);
+    }
+
+    public function test_cancel_notification_marks_order_failed_and_restores_stock_once(): void
+    {
+        config()->set('services.midtrans.server_key', 'test-server-key');
+        $order = $this->createOnlineOrder();
+        $notification = $this->notificationFor($order, 'cancel', '200');
+
+        $this->postJson(route('midtrans.notification.web'), $notification)
+            ->assertOk()
+            ->assertJsonPath('payment_status', Order::PAYMENT_STATUS_FAILED)
+            ->assertJsonPath('order_status', Order::STATUS_CANCELLED);
+
+        $this->postJson(route('midtrans.notification.web'), $notification)
+            ->assertOk()
+            ->assertJsonPath('payment_status', Order::PAYMENT_STATUS_FAILED)
+            ->assertJsonPath('order_status', Order::STATUS_CANCELLED);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $order->items()->firstOrFail()->product_id,
+            'stock' => 4,
+        ]);
+    }
+
+    public function test_capture_accept_marks_paid_and_capture_deny_cancels_and_restores_stock(): void
+    {
+        config()->set('services.midtrans.server_key', 'test-server-key');
+
+        $acceptedOrder = $this->createOnlineOrder();
+        $acceptNotification = $this->notificationFor($acceptedOrder, 'capture', '200');
+        $acceptNotification['fraud_status'] = 'accept';
+
+        $this->postJson(route('midtrans.notification.web'), $acceptNotification)
+            ->assertOk()
+            ->assertJsonPath('payment_status', Order::PAYMENT_STATUS_PAID)
+            ->assertJsonPath('order_status', Order::STATUS_AWAITING_PROCESSING);
+
+        $deniedOrder = $this->createOnlineOrder('roti-unda-denied');
+        $denyNotification = $this->notificationFor($deniedOrder, 'capture', '200');
+        $denyNotification['transaction_id'] = 'transaction-456';
+        $denyNotification['fraud_status'] = 'deny';
+
+        $this->postJson(route('midtrans.notification.web'), $denyNotification)
+            ->assertOk()
+            ->assertJsonPath('payment_status', Order::PAYMENT_STATUS_FAILED)
+            ->assertJsonPath('order_status', Order::STATUS_CANCELLED);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $deniedOrder->items()->firstOrFail()->product_id,
+            'stock' => 4,
+        ]);
+    }
+
+    public function test_web_route_rejects_invalid_signature_with_403_json(): void
+    {
+        config()->set('services.midtrans.server_key', 'test-server-key');
+        $order = $this->createOnlineOrder();
+        $notification = $this->notificationFor($order, 'settlement', '200');
+        $notification['signature_key'] = str_repeat('f', 128);
+
+        $this->post('/midtrans/notification', $notification)
+            ->assertForbidden()
+            ->assertHeader('Content-Type', 'application/json');
+    }
+
+    private function createOnlineOrder(string $slug = 'roti-unda'): Order
     {
         $customer = User::factory()->create();
         $product = Product::query()->create([
             'name' => 'Roti Unda',
-            'slug' => 'roti-unda',
+            'slug' => $slug,
             'price' => 25000,
             'stock' => 3,
         ]);

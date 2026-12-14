@@ -8,6 +8,7 @@ use App\Services\OrderStockService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -18,8 +19,22 @@ class MidtransNotificationController extends Controller
         MidtransService $midtrans,
         OrderStockService $stock,
     ): JsonResponse {
+        $rawOrderId = $request->input('order_id');
+        if (is_string($rawOrderId) && str_starts_with($rawOrderId, 'payment_notif_test_')) {
+            Log::info('Midtrans test notification acknowledged.', [
+                'order_id' => $rawOrderId,
+                'transaction_status' => $request->input('transaction_status'),
+            ]);
+
+            return response()->json([
+                'status' => 'ok',
+                'message' => 'Test notification acknowledged.',
+                'order_id' => $rawOrderId,
+            ]);
+        }
+
         $notification = Validator::make($request->all(), [
-            'order_id' => ['required', 'string', 'regex:/^DUNDA-[1-9][0-9]*$/', 'max:50'],
+            'order_id' => ['required', 'string', 'max:100'],
             'transaction_id' => ['required', 'string', 'max:255'],
             'transaction_status' => ['required', 'string', 'in:settlement,capture,pending,deny,cancel,expire,refund,partial_refund'],
             'status_code' => ['required', 'string', 'max:3'],
@@ -33,16 +48,20 @@ class MidtransNotificationController extends Controller
 
         abort_unless($midtrans->hasValidNotificationSignature($notification), 403);
 
-        [$prefix, $orderId] = explode('-', $notification['order_id'], 2);
-        abort_unless($prefix === 'DUNDA' && ctype_digit($orderId), 422);
+        $order = DB::transaction(function () use ($notification, $stock): ?Order {
+            $order = Order::query()
+                ->where('midtrans_order_id', $notification['order_id'])
+                ->lockForUpdate()
+                ->first();
 
-        $order = DB::transaction(function () use ($notification, $orderId, $stock): Order {
-            $order = Order::query()->lockForUpdate()->findOrFail((int) $orderId);
+            if ($order === null) {
+                return null;
+            }
 
             if (
                 $order->midtrans_order_id !== $notification['order_id']
                 || ! in_array($order->payment_method, ['qris', 'bri_va'], true)
-                || number_format($order->total_amount, 2, '.', '') !== $notification['gross_amount']
+                || number_format($order->total_amount, 2, '.', '') !== number_format((float) $notification['gross_amount'], 2, '.', '')
                 || ! $this->matchesPaymentMethod($order, $notification)
             ) {
                 throw ValidationException::withMessages([
@@ -60,6 +79,8 @@ class MidtransNotificationController extends Controller
             }
 
             $transactionStatus = $notification['transaction_status'];
+            $fraudStatus = strtolower((string) ($notification['fraud_status'] ?? ''));
+
             if (
                 in_array($transactionStatus, ['settlement', 'capture'], true)
                 && $notification['status_code'] !== '200'
@@ -79,19 +100,15 @@ class MidtransNotificationController extends Controller
                 }
             } elseif (
                 $transactionStatus === 'settlement'
-                || (
-                    $transactionStatus === 'capture'
-                    && strtolower($notification['fraud_status'] ?? '') === 'accept'
-                )
+                || ($transactionStatus === 'capture' && $fraudStatus === 'accept')
             ) {
                 $order->payment_status = Order::PAYMENT_STATUS_PAID;
                 if ($order->order_status === Order::STATUS_AWAITING_PAYMENT) {
                     $order->order_status = Order::STATUS_AWAITING_PROCESSING;
                 }
             } elseif (
-                $transactionStatus === 'deny'
-                || $transactionStatus === 'cancel'
-                || $transactionStatus === 'expire'
+                in_array($transactionStatus, ['deny', 'cancel', 'expire'], true)
+                || ($transactionStatus === 'capture' && $fraudStatus === 'deny')
             ) {
                 if (! in_array($order->payment_status, [
                     Order::PAYMENT_STATUS_PAID,
@@ -115,6 +132,19 @@ class MidtransNotificationController extends Controller
 
             return $order;
         }, attempts: 3);
+
+        if ($order === null) {
+            Log::info('Midtrans notification ignored because order was not found.', [
+                'order_id' => $notification['order_id'],
+                'transaction_status' => $notification['transaction_status'],
+            ]);
+
+            return response()->json([
+                'status' => 'ignored',
+                'message' => 'Order not found; notification acknowledged.',
+                'order_id' => $notification['order_id'],
+            ]);
+        }
 
         return response()->json([
             'order_id' => $order->id,

@@ -17,6 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
 
+        $middleware->validateCsrfTokens(except: [
+            'midtrans/notification',
+            'api/midtrans/notification',
+        ]);
+
         $middleware->alias([
             'admin' => EnsureAdmin::class,
             'customer' => EnsureCustomer::class,
@@ -32,6 +37,8 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            fn (Request $request) => $request->is('api/*')
+                || $request->is('midtrans/notification')
+                || $request->expectsJson(),
         );
     })->create();

@@ -122,7 +122,7 @@ class CustomerOrdersTest extends TestCase
             ->assertSee('https://api.sandbox.midtrans.com/v2/qris/trx-99/qr-code', false)
             ->assertSee(route('orders.download-qr', $order), false)
             ->assertSee('Unduh Kode QR')
-            ->assertSee('QRIS-Dapur-Unda-' . $order->id . '.png', false)
+            ->assertSee('QRIS-Dapur-Unda-'.$order->id.'.png', false)
             ->assertSee('Cek Status Pembayaran');
 
         $this->actingAs($otherUser)
@@ -162,7 +162,7 @@ class CustomerOrdersTest extends TestCase
 
         $response->assertOk()
             ->assertHeader('Content-Type', 'image/png')
-            ->assertHeader('Content-Disposition', 'attachment; filename="QRIS-Dapur-Unda-' . $order->id . '.png"');
+            ->assertHeader('Content-Disposition', 'attachment; filename="QRIS-Dapur-Unda-'.$order->id.'.png"');
 
         $cacheControl = (string) $response->headers->get('Cache-Control');
         $this->assertStringContainsString('no-store', $cacheControl);
