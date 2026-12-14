@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#fff8f6">
     <title>@yield('title', 'Admin — Dapur Unda')</title>
+    <link rel="icon" type="image/webp" href="{{ asset('images/dapurunda.webp') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -18,8 +19,12 @@
     <aside class="admin-sidebar" id="admin-sidebar">
         <div class="admin-sidebar-header">
             <a class="admin-brand" href="{{ route('admin.dashboard') }}">
-                <span class="admin-brand-mark" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" stroke="currentColor"><path d="M4 13c0-4.4 3.6-8 8-8s8 3.6 8 8v4H4v-4Z"></path><path d="M8 11v2m4-4v4m4-2v2M3 19h18"></path></svg>
+                <span class="admin-brand-mark">
+                    <img
+                        src="{{ asset('images/dapurunda.webp') }}"
+                        alt="Dapur Unda Artisanal Bakery"
+                        class="admin-brand-logo"
+                    >
                 </span>
                 <span class="admin-brand-copy"><strong>Dapur Unda</strong><small>ADMIN PANEL</small></span>
             </a>
@@ -180,7 +185,14 @@
                     <path d="M3 18h18"></path>
                 </svg>
             </button>
-            <a class="admin-mobile-brand" href="{{ route('admin.dashboard') }}">Dapur Unda <span>Admin</span></a>
+            <a class="admin-mobile-brand" href="{{ route('admin.dashboard') }}">
+                <img
+                    src="{{ asset('images/dapurunda.webp') }}"
+                    alt="Dapur Unda Artisanal Bakery"
+                    class="admin-mobile-brand-logo"
+                >
+                Dapur Unda <span>Admin</span>
+            </a>
 
             <div class="du-admin-notif-topbar-group">
                 <a href="{{ url('/') }}" target="_blank" rel="noopener" class="du-btn-preview-store" title="Buka halaman toko di tab baru">

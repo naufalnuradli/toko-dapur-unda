@@ -18,32 +18,16 @@ function showCheckoutFeedback(message, isError = true) {
 }
 
 function readCheckoutItems() {
-    let storedCart;
+    const sourceItems = window.CustomerCart?.readCart?.().items
+        ?? (Array.isArray(window.customerInitialCart) ? window.customerInitialCart : []);
 
-    try {
-        storedCart = window.localStorage.getItem(checkoutStorageKey);
-    } catch {
-        return { items: [], error: 'Keranjang tidak dapat dibaca dari penyimpanan browser.' };
-    }
-
-    if (storedCart === null) {
-        return { items: [], error: '' };
-    }
-
-    let parsedCart;
-    try {
-        parsedCart = JSON.parse(storedCart);
-    } catch {
-        return { items: [], error: 'Data keranjang tidak valid. Kembali ke keranjang dan periksa produk Anda.' };
-    }
-
-    if (!Array.isArray(parsedCart)) {
+    if (!Array.isArray(sourceItems)) {
         return { items: [], error: 'Format keranjang tidak valid. Kembali ke keranjang dan periksa produk Anda.' };
     }
 
     const items = [];
     const quantitiesBySlug = new Map();
-    for (const item of parsedCart) {
+    for (const item of sourceItems) {
         if (
             !item
             || typeof item !== 'object'
@@ -279,12 +263,6 @@ document.querySelectorAll('[data-payment-option] input').forEach((input) => {
     });
 });
 
-window.addEventListener('storage', (event) => {
-    if (event.key === checkoutStorageKey || event.key === null) {
-        updateCheckoutSummary();
-    }
-});
-
 window.addEventListener('customer-cart:updated', () => {
     updateCheckoutSummary();
 });
@@ -302,11 +280,11 @@ if (orderSuccess) {
         try {
             window.localStorage.removeItem(checkoutStorageKey);
             window.localStorage.removeItem(checkoutSuccessOrderStorageKey);
-            window.dispatchEvent(new Event('customer-cart:updated'));
-            showCheckoutFeedback('Keranjang telah dikosongkan setelah pesanan berhasil dibuat.', false);
         } catch {
-            showCheckoutFeedback('Pesanan berhasil dibuat, tetapi keranjang browser tidak dapat dikosongkan. Silakan hapus item keranjang secara manual.', true);
+            // Ignore localStorage cleanup errors.
         }
+        window.CustomerCart?.setItems?.([]);
+        showCheckoutFeedback('Keranjang telah dikosongkan setelah pesanan berhasil dibuat.', false);
     }
 
     openSnapPayment();
@@ -404,8 +382,8 @@ if (checkoutForm) {
             // Clear cart before navigating away to prevent stale state on back/reload
             try {
                 window.localStorage.removeItem(checkoutStorageKey);
-                window.dispatchEvent(new Event('customer-cart:updated'));
             } catch { /* storage unavailable – proceed anyway */ }
+            window.CustomerCart?.setItems?.([]);
 
             if (typeof result.redirect_url === 'string' && result.redirect_url.trim() !== '') {
                 const redirectUrl = new URL(result.redirect_url, window.location.origin);

@@ -168,7 +168,7 @@ class AdminProductManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Roti Baru')
             ->assertSee('Rp 17.500')
-            ->assertSee('Stok 12 pcs');
+            ->assertSee('Tersedia (12 pcs)');
     }
 
     public function test_admin_deletes_product_and_its_uploaded_image(): void
@@ -241,6 +241,133 @@ class AdminProductManagementTest extends TestCase
             ->assertSessionHasErrors(['new_category']);
 
         $this->assertDatabaseMissing('products', ['name' => 'Kue Tanpa Kategori']);
+    }
+
+    public function test_admin_can_create_product_with_all_six_detail_fields_and_customer_detail_displays_them(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)
+            ->post(route('admin.products.store'), [
+                'name' => 'Bluder Keju Spesial',
+                'price' => '25000',
+                'stock' => '8',
+                'category' => 'Roti Bluder',
+                'description' => 'Roti bluder lembut dengan keju gurih.',
+                'composition' => "Tepung terigu protein tinggi\nMentega\nKeju cheddar",
+                'nutrition' => "Takaran saji: 1 buah (±85 g)\nEstimasi energi: ±260 kkal",
+                'storage' => 'Simpan dalam wadah kedap udara di suhu ruang.',
+                'shelf_life' => '2–3 hari pada suhu ruang',
+                'serving_suggestion' => 'Nikmati langsung selagi hangat.',
+            ])
+            ->assertRedirect(route('admin.products.index'))
+            ->assertSessionHas('status', 'Produk berhasil ditambahkan.');
+
+        $product = Product::query()->where('slug', 'bluder-keju-spesial')->firstOrFail();
+        $this->assertSame('Roti bluder lembut dengan keju gurih.', $product->description);
+        $this->assertSame(['Tepung terigu protein tinggi', 'Mentega', 'Keju cheddar'], $product->composition);
+        $this->assertSame([
+            'Takaran saji' => '1 buah (±85 g)',
+            'Estimasi energi' => '±260 kkal',
+        ], $product->nutrition);
+        $this->assertSame('Simpan dalam wadah kedap udara di suhu ruang.', $product->storage);
+        $this->assertSame('2–3 hari pada suhu ruang', $product->shelf_life);
+        $this->assertSame('Nikmati langsung selagi hangat.', $product->serving_suggestion);
+
+        $this->get(route('products.show', ['slug' => $product->slug]))
+            ->assertOk()
+            ->assertSee('Roti bluder lembut dengan keju gurih.')
+            ->assertSee('Tepung terigu protein tinggi')
+            ->assertSee('Keju cheddar')
+            ->assertSee('Takaran saji')
+            ->assertSee('1 buah (±85 g)')
+            ->assertSee('Simpan dalam wadah kedap udara di suhu ruang.')
+            ->assertSee('2–3 hari pada suhu ruang')
+            ->assertSee('Nikmati langsung selagi hangat.');
+    }
+
+    public function test_admin_can_create_product_with_blank_detail_fields_stored_as_null(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)
+            ->post(route('admin.products.store'), [
+                'name' => 'Roti Polos',
+                'price' => '10000',
+                'stock' => '5',
+                'category' => 'Roti Manis',
+                'description' => '   ',
+                'composition' => '',
+                'nutrition' => "\n",
+                'storage' => '',
+                'shelf_life' => '',
+                'serving_suggestion' => '',
+            ])
+            ->assertRedirect(route('admin.products.index'))
+            ->assertSessionHas('status', 'Produk berhasil ditambahkan.');
+
+        $product = Product::query()->where('slug', 'roti-polos')->firstOrFail();
+        $this->assertNull($product->description);
+        $this->assertNull($product->composition);
+        $this->assertNull($product->nutrition);
+        $this->assertNull($product->storage);
+        $this->assertNull($product->shelf_life);
+        $this->assertNull($product->serving_suggestion);
+    }
+
+    public function test_admin_edit_form_prefills_detail_fields_and_updates_them(): void
+    {
+        $admin = $this->createAdmin();
+        $product = $this->createProduct([
+            'name' => 'Bluder Nutella',
+            'slug' => 'bluder-nutella',
+            'description' => 'Deskripsi awal',
+            'composition' => ['Tepung terigu', 'Nutella'],
+            'nutrition' => ['Takaran saji' => '1 buah', 'Protein' => '7 g'],
+            'storage' => 'Suhu ruang',
+            'shelf_life' => '3 hari',
+            'serving_suggestion' => 'Sajikan hangat',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.products.edit', $product))
+            ->assertOk()
+            ->assertSee('Deskripsi awal')
+            ->assertSee("Tepung terigu\nNutella")
+            ->assertSee("Takaran saji: 1 buah\nProtein: 7 g")
+            ->assertSee('Suhu ruang')
+            ->assertSee('3 hari')
+            ->assertSee('Sajikan hangat');
+
+        $this->put(route('admin.products.update', $product), [
+            'name' => 'Bluder Nutella',
+            'price' => '22000',
+            'stock' => '9',
+            'category' => 'Roti Bluder',
+            'description' => 'Deskripsi diperbarui',
+            'composition' => "Tepung terigu\nNutella\nMentega",
+            'nutrition' => "Takaran saji: 1 buah (±90 g)\nProtein: 8 g",
+            'storage' => 'Wadah kedap udara',
+            'shelf_life' => '2 hari',
+            'serving_suggestion' => 'Hangatkan 2 menit',
+        ])->assertRedirect(route('admin.products.index'));
+
+        $product->refresh();
+        $this->assertSame('Deskripsi diperbarui', $product->description);
+        $this->assertSame(['Tepung terigu', 'Nutella', 'Mentega'], $product->composition);
+        $this->assertSame(['Takaran saji' => '1 buah (±90 g)', 'Protein' => '8 g'], $product->nutrition);
+        $this->assertSame('Wadah kedap udara', $product->storage);
+        $this->assertSame('2 hari', $product->shelf_life);
+        $this->assertSame('Hangatkan 2 menit', $product->serving_suggestion);
+
+        $this->get(route('products.show', ['slug' => $product->slug]))
+            ->assertOk()
+            ->assertSee('Deskripsi diperbarui')
+            ->assertSee('Mentega')
+            ->assertSee('1 buah (±90 g)')
+            ->assertSee('Wadah kedap udara')
+            ->assertSee('2 hari')
+            ->assertSee('Hangatkan 2 menit');
     }
 
     private function createAdmin(): User

@@ -13,6 +13,16 @@
     if ($product?->category && ! $availableCategories->contains($product->category)) {
         $availableCategories = $availableCategories->push($product->category)->sort()->values();
     }
+
+    $compositionText = is_array($product?->composition)
+        ? implode("\n", $product->composition)
+        : (is_string($product?->composition) ? $product->composition : '');
+
+    $nutritionText = is_array($product?->nutrition)
+        ? collect($product->nutrition)
+            ->map(fn ($value, $key): string => is_string($key) ? "{$key}: {$value}" : (string) $value)
+            ->implode("\n")
+        : (is_string($product?->nutrition) ? $product->nutrition : '');
 @endphp
 
 @section('content')
@@ -156,6 +166,49 @@
                             <span>Foto saat ini akan dipertahankan jika tidak memilih file baru.</span>
                         </div>
                     @endif
+                </div>
+
+                <div class="admin-form-field-wide admin-form-section-divider">
+                    <h3>Informasi &amp; Detail Produk <span>(Opsional)</span></h3>
+                    <p>Informasi ini ditampilkan pada halaman detail produk pelanggan. Kosongkan jika belum tersedia.</p>
+                </div>
+
+                <div class="admin-form-field admin-form-field-wide">
+                    <label for="description">Deskripsi Produk</label>
+                    <textarea id="description" name="description" rows="3" placeholder="Jelaskan cita rasa, tekstur, atau keunggulan produk...">{{ old('description', $product?->description) }}</textarea>
+                    @error('description') <p class="admin-field-error">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="admin-form-field">
+                    <label for="composition">Komposisi</label>
+                    <textarea id="composition" name="composition" rows="4" placeholder="Tepung terigu protein tinggi&#10;Mentega&#10;Gula pasir">{{ old('composition', $compositionText) }}</textarea>
+                    @error('composition') <p class="admin-field-error">{{ $message }}</p> @enderror
+                    <small>Tulis satu bahan per baris.</small>
+                </div>
+
+                <div class="admin-form-field">
+                    <label for="nutrition">Informasi Nutrisi</label>
+                    <textarea id="nutrition" name="nutrition" rows="4" placeholder="Takaran saji: 1 buah (±85 g)&#10;Estimasi energi: ±250 kkal">{{ old('nutrition', $nutritionText) }}</textarea>
+                    @error('nutrition') <p class="admin-field-error">{{ $message }}</p> @enderror
+                    <small>Format: Label: Nilai (satu per baris), contoh: Estimasi energi: ±250 kkal.</small>
+                </div>
+
+                <div class="admin-form-field">
+                    <label for="storage">Penyimpanan</label>
+                    <textarea id="storage" name="storage" rows="2" placeholder="Contoh: Simpan dalam wadah kedap udara di suhu ruang yang sejuk...">{{ old('storage', $product?->storage) }}</textarea>
+                    @error('storage') <p class="admin-field-error">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="admin-form-field">
+                    <label for="shelf_life">Masa Konsumsi</label>
+                    <textarea id="shelf_life" name="shelf_life" rows="2" maxlength="255" placeholder="Contoh: 2–3 hari pada suhu ruang">{{ old('shelf_life', $product?->shelf_life) }}</textarea>
+                    @error('shelf_life') <p class="admin-field-error">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="admin-form-field admin-form-field-wide">
+                    <label for="serving_suggestion">Saran Penyajian</label>
+                    <textarea id="serving_suggestion" name="serving_suggestion" rows="2" placeholder="Contoh: Nikmati langsung selagi empuk atau hangatkan sebentar...">{{ old('serving_suggestion', $product?->serving_suggestion) }}</textarea>
+                    @error('serving_suggestion') <p class="admin-field-error">{{ $message }}</p> @enderror
                 </div>
             </div>
 

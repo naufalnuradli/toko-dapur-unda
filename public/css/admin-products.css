@@ -3044,6 +3044,53 @@ a {
     box-shadow: 0 0 0 3px rgb(127 37 0 / 10%);
 }
 
+.admin-form-field > textarea {
+    width: 100%;
+    min-height: 76px;
+    padding: 10px 12px;
+    border: 1px solid #edd2c7;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #271811;
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.5;
+    resize: vertical;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.admin-form-field > textarea:focus {
+    border-color: #7f2500;
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(127 37 0 / 10%);
+}
+
+.admin-form-section-divider {
+    margin-top: 6px;
+    padding-top: 16px;
+    border-top: 1px solid #edd2c7;
+}
+
+.admin-form-section-divider h3 {
+    margin: 0;
+    color: #7f2500;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.admin-form-section-divider h3 span {
+    color: #705b53;
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.admin-form-section-divider p {
+    margin: 4px 0 0;
+    color: #705b53;
+    font-size: 11px;
+    line-height: 1.45;
+}
+
 /* Smooth New Category Toggle */
 .admin-new-category-wrap {
     display: grid;

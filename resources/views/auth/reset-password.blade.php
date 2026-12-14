@@ -17,6 +17,16 @@
                     <span>Kembali ke Halaman Login</span>
                 </a>
 
+                <div class="auth-brand-logo-wrap">
+                    <a href="{{ route('home') }}" aria-label="Dapur Unda Artisanal Bakery, beranda">
+                        <img
+                            src="{{ asset('images/dapurunda.webp') }}"
+                            alt="Dapur Unda Artisanal Bakery"
+                            class="auth-brand-logo"
+                        >
+                    </a>
+                </div>
+
                 <h1 id="reset-password-title">Reset Password</h1>
                 <p class="auth-introduction">
                     Buat password baru yang kuat untuk mengamankan kembali akun Toko Dapur Unda Anda.

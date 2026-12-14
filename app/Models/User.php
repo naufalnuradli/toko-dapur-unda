@@ -35,6 +35,11 @@ class User extends Authenticatable implements CanResetPasswordContract
         return $this->hasMany(Order::class);
     }
 
+    public function carts(): HasMany
+    {
+        return $this->hasMany(Cart::class);
+    }
+
     public function getAvatarUrlAttribute(): ?string
     {
         return $this->avatar ? asset('storage/'.$this->avatar) : null;

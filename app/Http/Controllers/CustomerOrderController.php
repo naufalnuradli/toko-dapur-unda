@@ -190,15 +190,25 @@ class CustomerOrderController extends Controller
         if ($order->payment_status === Order::PAYMENT_STATUS_PENDING && filled($order->midtrans_order_id)) {
             try {
                 $statusResponse = $midtrans->getTransactionStatus((string) $order->midtrans_order_id);
+                $statusCode = (string) ($statusResponse['status_code'] ?? '');
+                $responseOrderId = $statusResponse['order_id'] ?? null;
+                $grossAmount = $statusResponse['gross_amount'] ?? null;
                 $transactionStatus = strtolower((string) ($statusResponse['transaction_status'] ?? ''));
                 $fraudStatus = strtolower((string) ($statusResponse['fraud_status'] ?? ''));
                 $transactionId = is_string($statusResponse['transaction_id'] ?? null)
                     ? $statusResponse['transaction_id']
                     : null;
 
+                $hasValidStatusResponse = $statusCode === '200'
+                    && $responseOrderId === $order->midtrans_order_id
+                    && ($grossAmount === null || (string) $grossAmount === number_format($order->total_amount, 2, '.', ''));
+
                 if (
-                    $transactionStatus === 'settlement'
-                    || ($transactionStatus === 'capture' && ($fraudStatus === '' || $fraudStatus === 'accept'))
+                    $hasValidStatusResponse
+                    && (
+                        $transactionStatus === 'settlement'
+                        || ($transactionStatus === 'capture' && ($fraudStatus === '' || $fraudStatus === 'accept'))
+                    )
                 ) {
                     $order = DB::transaction(function () use ($order, $transactionId): Order {
                         $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);

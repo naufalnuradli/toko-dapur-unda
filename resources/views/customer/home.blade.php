@@ -52,6 +52,7 @@
             </div>
 
             <x-customer.home.value-propositions />
+            <x-customer.home.how-to-order />
             <x-customer.home.featured-categories :categories="$featuredCategories" />
 
             <section id="katalog" class="catalog-section" data-scroll-section="katalog" aria-labelledby="catalog-title">
@@ -68,7 +69,7 @@
             <section class="catalog-tools" aria-label="Filter dan pencarian katalog" data-home-reveal>
                 <div class="category-list" role="group" aria-label="Kategori produk">
                     <span class="category-tab-indicator" data-category-tab-indicator aria-hidden="true"></span>
-                    <button class="category-button is-selected" type="button" data-category="all" aria-pressed="true">Semua Roti</button>
+                    <button class="category-button is-selected" type="button" data-category="all" aria-pressed="true">Semua</button>
                     @foreach ($products->pluck('category')->filter()->unique()->values() as $category)
                         <button class="category-button" type="button" data-category="{{ Illuminate\Support\Str::slug($category) }}" aria-pressed="false">{{ $category }}</button>
                     @endforeach
@@ -80,7 +81,18 @@
                 </label>
             </section>
 
-            <section class="product-grid-viewport" aria-label="Katalog roti" tabindex="0" data-home-reveal>
+            <div class="catalog-carousel" data-catalog-carousel data-home-reveal>
+                <button
+                    type="button"
+                    class="catalog-nav-button catalog-nav-button--prev"
+                    data-catalog-prev
+                    aria-label="Geser katalog ke kiri"
+                    hidden
+                >
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg>
+                </button>
+
+                <section class="product-grid-viewport" aria-label="Katalog roti" tabindex="0">
                 @php
                     $isAdminPreview = auth()->check() && auth()->user()->role === 'admin';
                 @endphp
@@ -169,7 +181,18 @@
                     </article>
                 @endforeach
                 </div>
-            </section>
+                </section>
+
+                <button
+                    type="button"
+                    class="catalog-nav-button catalog-nav-button--next"
+                    data-catalog-next
+                    aria-label="Geser katalog ke kanan"
+                    hidden
+                >
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>
+                </button>
+            </div>
             <p class="product-grid-hint" data-product-grid-hint hidden>
                 Geser katalog ke samping untuk melihat produk lainnya
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg>
@@ -181,7 +204,6 @@
                 <x-customer.home.active-order :order="$activeOrder" />
             @endif
 
-            <x-customer.home.how-to-order />
             <x-customer.home.testimonials :testimonials="$testimonials" />
             <x-customer.home.faq />
         </div>

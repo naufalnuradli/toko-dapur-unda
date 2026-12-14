@@ -9,10 +9,12 @@
 
 @php
     $isAdminPreview = auth()->check() && auth()->user()->role === 'admin';
+    $isCustomer = auth()->check() && auth()->user()->role === 'customer';
+    $headerCartCount = $isCustomer ? app(\App\Services\CartService::class)->getItemCount(auth()->user()) : 0;
     $headerUnreadCount = 0;
     $headerNotifications = collect();
 
-    if (auth()->check()) {
+    if ($isCustomer) {
         $headerUnreadCount = \App\Models\Notification::query()
             ->where('user_id', auth()->id())
             ->unread()
@@ -29,35 +31,33 @@
 <header class="site-header">
     <div class="header-inner">
         <a class="brand" href="{{ route('home') }}" aria-label="Dapur Unda, beranda">
-            <span class="brand-name">Dapur Unda</span>
-            <span class="brand-tagline">Artisanal Bakery</span>
+            <img src="{{ asset('images/dapurunda.webp') }}" alt="Dapur Unda Artisanal Bakery" class="brand-logo">
         </a>
 
         <nav class="primary-nav" aria-label="Navigasi utama">
             <a @class(['nav-link', 'is-active' => request()->routeIs('home')]) @if (request()->routeIs('home'))
             aria-current="page" @endif data-nav-section="beranda" href="{{ route('home') }}">Beranda</a>
             <a class="nav-link" data-nav-section="katalog" href="{{ route('home') }}#katalog">Katalog</a>
-            <a class="nav-link" data-nav-section="cara-pesan" href="{{ route('home') }}#cara-pesan">Cara Pesan</a>
-            <a class="nav-link" data-nav-section="faq" href="{{ route('home') }}#faq">FAQ</a>
             <a @class(['nav-link', 'is-active' => request()->routeIs('orders.*')]) @if (request()->routeIs('orders.*'))
             aria-current="page" @endif href="{{ route('orders.index') }}">Pesanan</a>
         </nav>
 
         <div class="header-actions">
             @if ($isAdminPreview)
-                <a class="header-auth-link header-auth-link-primary" href="{{ route('admin.dashboard') }}">Kembali ke Admin</a>
-            @else
-                <a class="cart-button" href="{{ route('cart.index') }}" aria-label="Keranjang, 0 item" data-cart-link>
+                <a class="header-auth-link header-auth-link-primary" href="{{ route('admin.dashboard') }}">Kembali ke
+                    Admin</a>
+            @elseif ($isCustomer)
+                <a class="cart-button" href="{{ route('cart.index') }}"
+                    aria-label="Keranjang, {{ $headerCartCount }} {{ $headerCartCount === 0 ? 'item' : 'jenis produk' }}"
+                    data-cart-link>
                     <svg aria-hidden="true" viewBox="0 0 24 24">
                         <path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 8H6"></path>
                         <circle cx="10" cy="20" r="1"></circle>
                         <circle cx="18" cy="20" r="1"></circle>
                     </svg>
-                    <span class="cart-count" data-cart-count hidden>0</span>
+                    <span class="cart-count" data-cart-count{{ $headerCartCount === 0 ? ' hidden' : '' }}>{{ $headerCartCount }}</span>
                 </a>
-            @endif
 
-            @auth
                 <div class="du-notif-wrap" data-du-notif-wrapper>
                     <button type="button" class="notification-button du-notif-bell-btn"
                         aria-label="Notifikasi{{ $headerUnreadCount > 0 ? ', ' . $headerUnreadCount . ' belum dibaca' : '' }}"
@@ -112,14 +112,7 @@
                         </div>
                     </div>
                 </div>
-            @else
-                <a class="notification-button desktop-notification-link" href="{{ route('notifications.index') }}"
-                    aria-label="Notifikasi" title="Notifikasi">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
-                        <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"></path>
-                    </svg>
-                </a>
-            @endauth
+            @endif
 
             @guest
                 <div class="header-auth-links">
@@ -128,20 +121,14 @@
                 </div>
             @else
                 <div class="profile-chip">
-                    <a
-                        @class(['profile-chip-link', 'is-active' => $isAdminPreview ? request()->routeIs('admin.profile.*') : request()->routeIs('customer.profile.*')])
+                    <a @class(['profile-chip-link', 'is-active' => $isAdminPreview ? request()->routeIs('admin.profile.*') : request()->routeIs('customer.profile.*')])
                         href="{{ $isAdminPreview ? route('admin.profile.edit') : route('customer.profile.edit') }}"
-                        aria-label="Profil saya"
-                        title="Lihat & ubah profil"
-                        @if ($isAdminPreview ? request()->routeIs('admin.profile.*') : request()->routeIs('customer.profile.*')) aria-current="page" @endif
-                    >
+                        aria-label="Profil saya" title="Lihat & ubah profil" @if ($isAdminPreview ? request()->routeIs('admin.profile.*') : request()->routeIs('customer.profile.*'))
+                        aria-current="page" @endif>
                         <span class="profile-avatar" aria-hidden="true">
                             @if (auth()->user()->avatar_url)
-                                <img
-                                    src="{{ auth()->user()->avatar_url }}"
-                                    alt="Foto profil {{ auth()->user()->name }}"
-                                    class="profile-avatar-img"
-                                >
+                                <img src="{{ auth()->user()->avatar_url }}" alt="Foto profil {{ auth()->user()->name }}"
+                                    class="profile-avatar-img">
                             @else
                                 <svg viewBox="0 0 24 24">
                                     <circle cx="12" cy="8" r="3"></circle>
@@ -151,24 +138,32 @@
                         </span>
                         <span class="profile-copy">
                             <span class="profile-name">{{ auth()->user()->name }}</span>
-                            <span class="profile-role">{{ $isAdminPreview ? 'Admin' : 'Pelanggan' }}</span>
+                            @if ($isAdminPreview)
+                                <span class="profile-role">Admin</span>
+                            @endif
                         </span>
                     </a>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button class="header-logout-button" type="submit">Keluar</button>
-                    </form>
+                    <button
+                        type="button"
+                        class="header-logout-button"
+                        title="Keluar"
+                        aria-label="Keluar"
+                        data-logout-modal-open
+                    >
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <polyline points="16 17 21 12 16 7"></polyline>
+                            <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                    </button>
                 </div>
             @endguest
 
             <details class="mobile-profile-menu">
                 <summary aria-label="Menu profil" title="Menu profil">
                     @if (auth()->check() && auth()->user()->avatar_url)
-                        <img
-                            src="{{ auth()->user()->avatar_url }}"
-                            alt="Foto profil {{ auth()->user()->name }}"
-                            class="mobile-profile-avatar-img"
-                        >
+                        <img src="{{ auth()->user()->avatar_url }}" alt="Foto profil {{ auth()->user()->name }}"
+                            class="mobile-profile-avatar-img">
                     @else
                         <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
                             <circle cx="12" cy="8" r="3"></circle>
@@ -188,10 +183,7 @@
                         @else
                             <a href="{{ route('customer.profile.edit') }}">Profil Saya</a>
                         @endif
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit">Keluar</button>
-                        </form>
+                        <button type="button" data-logout-modal-open>Keluar</button>
                     @endguest
                 </div>
             </details>
@@ -224,14 +216,50 @@
         </svg>
         <span>Pesanan</span>
     </a>
-    <a @class(['mobile-nav-link', 'du-notif-mobile-link', 'is-active' => request()->routeIs('notifications.*')]) @if (request()->routeIs('notifications.*')) aria-current="page" @endif href="{{ route('notifications.index') }}">
-        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
-            <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"></path>
-        </svg>
-        @if ($headerUnreadCount > 0)
-            <span class="du-notif-mobile-badge"
-                data-du-notif-mobile-badge>{{ $headerUnreadCount > 99 ? '99+' : $headerUnreadCount }}</span>
-        @endif
-        <span>Notifikasi</span>
-    </a>
+    @if ($isCustomer)
+        <a @class(['mobile-nav-link', 'mobile-cart-link', 'is-active' => request()->routeIs('cart.*')])
+            @if (request()->routeIs('cart.*')) aria-current="page" @endif
+            href="{{ route('cart.index') }}"
+            aria-label="Keranjang, {{ $headerCartCount }} {{ $headerCartCount === 0 ? 'item' : 'jenis produk' }}"
+            data-cart-link>
+            <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                <path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 8H6"></path>
+                <circle cx="10" cy="20" r="1"></circle>
+                <circle cx="18" cy="20" r="1"></circle>
+            </svg>
+            <span class="mobile-cart-badge" data-cart-count{{ $headerCartCount === 0 ? ' hidden' : '' }}>{{ $headerCartCount }}</span>
+            <span>Keranjang</span>
+        </a>
+    @endif
 </nav>
+
+@if (request()->routeIs('home'))
+    <script>
+        (() => {
+            const hashSection = window.location.hash.replace(/^#/, '');
+            if (!hashSection) {
+                return;
+            }
+
+            const sectionLinks = document.querySelectorAll('[data-nav-section]');
+            const hasMatchingLink = Array.from(sectionLinks).some(
+                (link) => link.dataset.navSection === hashSection
+            );
+
+            if (!hasMatchingLink && !document.getElementById(hashSection)) {
+                return;
+            }
+
+            sectionLinks.forEach((link) => {
+                const isMatch = link.dataset.navSection === hashSection;
+                link.classList.toggle('is-active', isMatch);
+
+                if (isMatch) {
+                    link.setAttribute('aria-current', hashSection === 'beranda' ? 'page' : 'location');
+                } else {
+                    link.removeAttribute('aria-current');
+                }
+            });
+        })();
+    </script>
+@endif

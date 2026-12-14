@@ -48,8 +48,9 @@ class ProductDetailTest extends TestCase
 
         $response
             ->assertOk()
-            ->assertSee('<h2 class="catalog-heading" id="katalog" data-home-reveal>Katalog</h2>', false)
-            ->assertSee('<section class="product-grid-viewport" aria-label="Katalog roti" tabindex="0" data-home-reveal>', false);
+            ->assertSee('<section id="katalog" class="catalog-section"', false)
+            ->assertSee('id="catalog-title"', false)
+            ->assertSee('<section class="product-grid-viewport" aria-label="Katalog roti" tabindex="0">', false);
 
         foreach ($products as $product) {
             $response->assertSee(
@@ -75,7 +76,7 @@ class ProductDetailTest extends TestCase
             ->assertOk()
             ->assertSee('href="'.route('home').'">Beranda</a>', false)
             ->assertSee('href="'.route('home').'#katalog">Katalog</a>', false)
-            ->assertSee('href="'.route('cart.index').'"', false)
+            ->assertDontSee('href="'.route('cart.index').'"', false)
             ->assertDontSee('href="'.route('home').'#katalog">Beranda &amp; Katalog</a>', false);
     }
 

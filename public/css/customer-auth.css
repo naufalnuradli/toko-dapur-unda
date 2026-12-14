@@ -13,6 +13,24 @@
     box-shadow: 0 8px 24px rgba(39, 24, 17, 0.06);
 }
 
+.auth-brand-logo-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 16px;
+}
+
+.auth-brand-logo {
+    display: block;
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: #ffffff;
+    padding: 4px;
+    object-fit: contain;
+    border: 1px solid #fee2d7;
+    box-shadow: 0 4px 12px rgba(39, 24, 17, 0.08);
+}
+
 .auth-back-link {
     display: inline-flex;
     align-items: center;

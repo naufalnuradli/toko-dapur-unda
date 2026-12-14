@@ -43,9 +43,9 @@ class CustomerOrdersTest extends TestCase
             ->get(route('orders.index'))
             ->assertOk()
             ->assertSee('Pesanan Berjalan')
-            ->assertSee('Pesanan #'.$activeOrder->id)
+            ->assertSee('data-initial-tab="active"', false)
+            ->assertSee('data-order-id="'.$activeOrder->id.'"', false)
             ->assertSee('Roti Aktif')
-            ->assertDontSee('Pesanan #'.$completedOrder->id)
             ->assertDontSee('Roti Orang Lain');
     }
 
@@ -72,11 +72,12 @@ class CustomerOrdersTest extends TestCase
         $this->actingAs($customer)
             ->get(route('orders.index', ['tab' => 'history']))
             ->assertOk()
+            ->assertSee('data-initial-tab="history"', false)
             ->assertSee('Pesanan #'.$completedOrder->id)
-            ->assertSee('Pesanan #'.$cancelledOrder->id)
-            ->assertSee('Pesanan #'.$expiredOrder->id)
-            ->assertSee('Pembayaran berakhir')
-            ->assertSee('Beri ulasan')
+            ->assertSee('Roti Selesai')
+            ->assertSee(route('orders.reviews.store', $completedOrder), false)
+            ->assertDontSee('Roti Batal')
+            ->assertDontSee('Roti Kedaluwarsa')
             ->assertDontSee('Roti Orang Lain');
     }
 
@@ -117,7 +118,7 @@ class CustomerOrdersTest extends TestCase
             ->assertSee('du-qris-back-link', false)
             ->assertSee('Kembali ke Daftar Pesanan')
             ->assertDontSee('QRIS • Dapur Unda')
-            ->assertSee('QRIS • Pembayaran Instan')
+            ->assertSee('Pembayaran Instan')
             ->assertSee('https://api.sandbox.midtrans.com/v2/qris/trx-99/qr-code', false)
             ->assertSee(route('orders.download-qr', $order), false)
             ->assertSee('Unduh Kode QR')

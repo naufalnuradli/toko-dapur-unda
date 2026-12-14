@@ -66,12 +66,13 @@ class CustomerProfileController extends Controller
     public function updateAvatar(Request $request): RedirectResponse
     {
         $request->validate([
-            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=4000,max_height=4000'],
         ], [
             'avatar.required' => 'Silakan pilih foto profil terlebih dahulu.',
             'avatar.image' => 'File yang diunggah harus berupa gambar.',
             'avatar.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
             'avatar.max' => 'Ukuran foto maksimal 2 MB.',
+            'avatar.dimensions' => 'Dimensi foto maksimal 4000 × 4000 piksel.',
         ]);
 
         $user = $request->user();

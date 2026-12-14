@@ -266,9 +266,10 @@ class OrderControllerTest extends TestCase
             ->from(route('admin.products.index'))
             ->delete(route('admin.products.destroy', $product))
             ->assertRedirect(route('admin.products.index'))
-            ->assertSessionHasErrors('product');
+            ->assertSessionHas('status', 'Produk berhasil dihapus.');
 
-        $this->assertModelExists($product);
+        $this->assertSoftDeleted('products', ['id' => $product->id]);
+        $this->assertSame($product->id, $order->items()->first()?->product?->id);
     }
 
     public function test_admin_order_detail_shows_qris_simulator_tools_in_sandbox_mode(): void

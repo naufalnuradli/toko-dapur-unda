@@ -41,6 +41,7 @@ class AdminPreviewModeTest extends TestCase
             ->assertSee('href="'.route('admin.dashboard').'"', false)
             ->assertSee('Mode Pratinjau')
             ->assertDontSee('data-cart-link', false)
+            ->assertDontSee('data-du-notif-wrapper', false)
             ->assertDontSee('data-cart-add', false);
     }
 
@@ -100,11 +101,12 @@ class AdminPreviewModeTest extends TestCase
         $this->assertSame(0, Order::query()->count());
     }
 
-    public function test_guest_and_customer_still_see_normal_cart_and_purchase_actions(): void
+    public function test_guest_hides_cart_navbar_while_customer_sees_cart_and_purchase_actions(): void
     {
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('data-cart-link', false)
+            ->assertDontSee('data-cart-link', false)
+            ->assertDontSee('data-du-notif-wrapper', false)
             ->assertSee('data-cart-add', false)
             ->assertDontSee('Kembali ke Admin')
             ->assertDontSee('Mode Pratinjau');
@@ -115,6 +117,7 @@ class AdminPreviewModeTest extends TestCase
             ->get(route('home'))
             ->assertOk()
             ->assertSee('data-cart-link', false)
+            ->assertSee('data-du-notif-wrapper', false)
             ->assertSee('data-cart-add', false)
             ->assertDontSee('Kembali ke Admin')
             ->assertDontSee('Mode Pratinjau');

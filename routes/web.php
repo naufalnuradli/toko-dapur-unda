@@ -36,13 +36,12 @@ Route::get('/produk/{slug}', function (string $slug) {
     ]);
 })->name('products.show');
 
-Route::get('/keranjang', function () {
-    return view('customer.cart.index', ['products' => Product::all()]);
-})->middleware(BlockAdminCheckout::class)->name('cart.index');
-
-Route::post('/keranjang/tambah', [CartController::class, 'store'])
-    ->middleware(['auth', BlockAdminCheckout::class])
-    ->name('cart.add');
+Route::middleware(['auth', BlockAdminCheckout::class])->group(function () {
+    Route::get('/keranjang', [CartController::class, 'index'])->name('cart.index');
+    Route::post('/keranjang/tambah', [CartController::class, 'store'])->name('cart.add');
+    Route::patch('/keranjang/item', [CartController::class, 'update'])->name('cart.update');
+    Route::delete('/keranjang/item', [CartController::class, 'destroy'])->name('cart.destroy');
+});
 
 Route::get('/checkout', function (Request $request) {
     $order = null;

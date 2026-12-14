@@ -33,6 +33,12 @@ class StoreProductRequest extends FormRequest
             'stock' => ['required', 'integer', 'min:0', 'max:4294967295'],
             'category' => ['required', 'string', 'max:100'],
             'new_category' => ['nullable', 'required_if:category,__new__', 'string', 'max:100'],
+            'description' => ['nullable', 'string'],
+            'composition' => ['nullable', 'string'],
+            'nutrition' => ['nullable', 'string'],
+            'storage' => ['nullable', 'string'],
+            'shelf_life' => ['nullable', 'string', 'max:255'],
+            'serving_suggestion' => ['nullable', 'string'],
             'image' => [
                 'nullable',
                 'image',
@@ -71,6 +77,13 @@ class StoreProductRequest extends FormRequest
             'image.extensions' => 'Ekstensi gambar harus JPG, PNG, atau WebP.',
             'image.max' => 'Ukuran gambar maksimal 2 MB.',
             'image.dimensions' => 'Dimensi gambar maksimal 4000 × 4000 piksel.',
+            'description.string' => 'Deskripsi produk harus berupa teks.',
+            'composition.string' => 'Komposisi produk harus berupa teks.',
+            'nutrition.string' => 'Informasi nutrisi harus berupa teks.',
+            'storage.string' => 'Informasi penyimpanan harus berupa teks.',
+            'shelf_life.string' => 'Masa konsumsi harus berupa teks.',
+            'shelf_life.max' => 'Masa konsumsi maksimal 255 karakter.',
+            'serving_suggestion.string' => 'Saran penyajian harus berupa teks.',
         ];
     }
 }

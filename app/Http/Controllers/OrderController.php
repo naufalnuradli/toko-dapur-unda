@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\CheckoutRequest;
+use App\Models\Cart;
 use App\Models\Notification;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\CartService;
 use App\Services\MidtransService;
 use App\Services\OrderStockService;
 use Carbon\CarbonImmutable;
@@ -24,6 +26,7 @@ class OrderController extends Controller
         CheckoutRequest $request,
         MidtransService $midtrans,
         OrderStockService $stock,
+        CartService $cartService,
     ): JsonResponse|RedirectResponse {
         abort_unless(auth()->check(), 401);
 
@@ -77,8 +80,18 @@ class OrderController extends Controller
             }
         }
 
+        $rawItems = $request->has('items')
+            ? $request->input('items')
+            : array_map(
+                static fn (array $item): array => [
+                    'slug' => $item['slug'],
+                    'quantity' => $item['quantity'],
+                ],
+                $cartService->getItems($request->user()),
+            );
+
         $cart = Validator::make(
-            ['items' => $request->input('items')],
+            ['items' => $rawItems],
             [
                 'items' => ['required', 'array', 'list', 'min:1', 'max:50'],
                 'items.*' => ['required', 'array:slug,quantity'],
@@ -345,6 +358,7 @@ class OrderController extends Controller
             }
 
             if ($order->qris_url !== null) {
+                $this->clearOrderedCartItems($customerId, $order);
                 $qrisPageUrl = route('customer.orders.qris', $order);
 
                 if (! $request->expectsJson()) {
@@ -429,6 +443,7 @@ class OrderController extends Controller
             }
 
             if ($order->va_number !== null) {
+                $this->clearOrderedCartItems($customerId, $order);
                 $vaPageUrl = route('customer.orders.va', $order);
 
                 if (! $request->expectsJson()) {
@@ -448,6 +463,8 @@ class OrderController extends Controller
             }
         }
 
+        $this->clearOrderedCartItems($customerId, $order);
+
         return response()->json([
             'order_id' => $order->id,
             'order_status' => $order->order_status,
@@ -455,6 +472,18 @@ class OrderController extends Controller
             'total_amount' => $order->total_amount,
             'pickup_date' => $order->pickup_date->toDateString(),
         ], $isExistingOrder ? 200 : 201);
+    }
+
+    private function clearOrderedCartItems(int $userId, Order $order): void
+    {
+        $productIds = $order->items()->pluck('product_id')->filter()->all();
+
+        if ($productIds !== []) {
+            Cart::query()
+                ->where('user_id', $userId)
+                ->whereIn('product_id', $productIds)
+                ->delete();
+        }
     }
 
     private function isTerminalCheckoutOrder(Order $order): bool

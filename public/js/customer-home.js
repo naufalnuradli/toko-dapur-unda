@@ -7,6 +7,8 @@ const categoryButtons = [...document.querySelectorAll('button[data-category]')];
 const productCards = [...document.querySelectorAll('[data-product-card]')];
 const productGrid = document.querySelector('.product-grid');
 const productGridViewport = document.querySelector('.product-grid-viewport');
+const catalogPrevButton = document.querySelector('[data-catalog-prev]');
+const catalogNextButton = document.querySelector('[data-catalog-next]');
 const productGridHint = document.querySelector('[data-product-grid-hint]');
 const emptyState = document.querySelector('[data-empty-state]');
 const siteHeader = document.querySelector('.site-header');
@@ -32,73 +34,71 @@ let searchTerm = '';
 let lastNavigationScrollY = window.scrollY;
 let scrollUpdatePending = false;
 let scrollSpyUpdatePending = false;
-let productGridPageSize = 0;
+let catalogScrollUpdatePending = false;
 let activeScrollSection = '';
 let isProgrammaticScroll = false;
 let programmaticUnlockTimer = null;
 let scrollIdleUnlockTimer = null;
 let categorySwitchTimer = null;
 
-function arrangeProductCards() {
-    if (!productGrid) {
+function updateCatalogScrollUI() {
+    if (!productGridViewport) {
         return;
     }
 
-    const pageSize = mobileViewportQuery.matches ? 4 : 8;
-    if (pageSize === productGridPageSize) {
-        return;
+    const maxScrollLeft = Math.max(0, productGridViewport.scrollWidth - productGridViewport.clientWidth);
+    const hasOverflow = maxScrollLeft > 4;
+    const currentScrollLeft = productGridViewport.scrollLeft;
+
+    if (productGridHint) {
+        productGridHint.hidden = !hasOverflow;
     }
 
-    const focusedElement = productGrid.contains(document.activeElement) ? document.activeElement : null;
-    const pages = [];
-
-    for (let index = 0; index < productCards.length; index += pageSize) {
-        const page = document.createElement('div');
-        page.className = 'product-grid-page';
-        page.setAttribute('role', 'group');
-        page.setAttribute('aria-label', `Grup produk ${pages.length + 1}`);
-
-        productCards.slice(index, index + pageSize).forEach((card) => {
-            page.append(card);
-        });
-
-        pages.push(page);
+    if (catalogPrevButton) {
+        catalogPrevButton.hidden = !hasOverflow || currentScrollLeft <= 4;
     }
 
-    productGrid.replaceChildren(...pages);
-    productGrid.scrollLeft = 0;
-    productGridPageSize = pageSize;
-
-    if (focusedElement instanceof HTMLElement) {
-        focusedElement.focus({ preventScroll: true });
-    }
-
-    updateProductGridPages();
-    if (typeof window.duRefreshCustomerReveal === 'function') {
-        window.duRefreshCustomerReveal(productGrid || document);
+    if (catalogNextButton) {
+        catalogNextButton.hidden = !hasOverflow || currentScrollLeft >= maxScrollLeft - 4;
     }
 }
 
-function updateProductGridPages() {
-    if (!productGrid) {
+function scheduleCatalogScrollUIUpdate() {
+    if (catalogScrollUpdatePending) {
         return;
     }
 
-    const pages = [...productGrid.children];
-    let visiblePageCount = 0;
-
-    pages.forEach((page) => {
-        const hasVisibleProduct = page.querySelector('[data-product-card]:not([hidden])') !== null;
-        page.hidden = !hasVisibleProduct;
-
-        if (hasVisibleProduct) {
-            visiblePageCount += 1;
-        }
+    catalogScrollUpdatePending = true;
+    window.requestAnimationFrame(() => {
+        updateCatalogScrollUI();
+        catalogScrollUpdatePending = false;
     });
+}
 
-    if (productGridHint) {
-        productGridHint.hidden = visiblePageCount < 2;
+function resetCatalogScrollLeft() {
+    if (!productGridViewport) {
+        return;
     }
+
+    if (typeof productGridViewport.scrollTo === 'function') {
+        productGridViewport.scrollTo({ left: 0, behavior: 'instant' });
+    } else {
+        productGridViewport.scrollLeft = 0;
+    }
+
+    updateCatalogScrollUI();
+}
+
+function scrollCatalogByStep(direction) {
+    if (!productGridViewport) {
+        return;
+    }
+
+    const step = Math.max(260, Math.round(productGridViewport.clientWidth * 0.72));
+    productGridViewport.scrollBy({
+        left: direction * step,
+        behavior: reducedMotionQuery.matches ? 'auto' : 'smooth',
+    });
 }
 
 function updateMobileNavigationVisibility() {
@@ -113,7 +113,8 @@ function updateMobileNavigationVisibility() {
     }
 
     const currentScrollY = Math.max(0, window.scrollY);
-    if (currentScrollY <= 24) {
+    const isAtBottom = window.innerHeight + currentScrollY >= document.documentElement.scrollHeight - 24;
+    if (currentScrollY <= 24 || isAtBottom) {
         mobileBottomNavigation.classList.remove('is-hidden');
         lastNavigationScrollY = currentScrollY;
         return;
@@ -167,19 +168,16 @@ function positionCategoryIndicator(targetButton, immediate = false) {
 }
 
 function setActiveSectionNav(sectionId) {
-    if (!sectionId) {
-        return;
-    }
-
-    activeScrollSection = sectionId;
+    const normalizedId = sectionId || '';
+    activeScrollSection = normalizedId;
 
     navigationLinks.forEach((link) => {
         const navSection = link.dataset.navSection;
-        const isMatch = Boolean(navSection && navSection === sectionId);
+        const isMatch = Boolean(normalizedId && navSection && navSection === normalizedId);
         link.classList.toggle('is-active', isMatch);
 
         if (isMatch) {
-            link.setAttribute('aria-current', sectionId === 'beranda' ? 'page' : 'location');
+            link.setAttribute('aria-current', normalizedId === 'beranda' ? 'page' : 'location');
         } else {
             link.removeAttribute('aria-current');
         }
@@ -193,24 +191,19 @@ function syncActiveSectionFromScroll() {
 
     const scrollY = window.scrollY;
     if (scrollY <= 36) {
-        setActiveSectionNav('beranda');
+        setActiveSectionNav(trackedSectionIds.has('beranda') ? 'beranda' : '');
         return;
     }
 
-    const scrollBottom = scrollY + window.innerHeight;
-    const pageHeight = document.documentElement.scrollHeight;
-    if (pageHeight - scrollBottom <= 48 && trackedSectionIds.has('faq') && document.getElementById('faq')) {
-        setActiveSectionNav('faq');
-        return;
-    }
-
-    const scrollMarker = scrollY + getNavbarHeight() + 24;
-    let matchedSectionId = 'beranda';
+    const scrollMarker = scrollY + getNavbarHeight() + 28;
+    let matchedSectionId = '';
 
     scrollSections.forEach((section) => {
-        const sectionTop = section.getBoundingClientRect().top + scrollY;
+        const rect = section.getBoundingClientRect();
+        const sectionTop = rect.top + scrollY;
+        const sectionBottom = sectionTop + rect.height;
         const sectionId = section.getAttribute('data-scroll-section');
-        if (sectionId && sectionTop <= scrollMarker) {
+        if (sectionId && scrollMarker >= sectionTop && scrollMarker < sectionBottom) {
             matchedSectionId = sectionId;
         }
     });
@@ -260,11 +253,34 @@ function lockProgrammaticScroll(targetSectionId) {
     programmaticUnlockTimer = window.setTimeout(unlockProgrammaticScroll, maxLockDuration);
 }
 
-function updateActiveNavigation() {
+function syncHashNavigation(shouldScroll = false) {
+    if (scrollSections.length === 0) {
+        return false;
+    }
+
+    const hashSection = window.location.hash.replace(/^#/, '');
+    const targetElement = hashSection ? document.getElementById(hashSection) : null;
+    if (!hashSection || !targetElement) {
+        return false;
+    }
+
+    lockProgrammaticScroll(trackedSectionIds.has(hashSection) ? hashSection : '');
+
+    if (shouldScroll) {
+        window.requestAnimationFrame(() => {
+            targetElement.scrollIntoView({
+                behavior: 'auto',
+                block: 'start',
+            });
+        });
+    }
+
+    return true;
+}
+
+function updateActiveNavigation(options = {}) {
     if (scrollSections.length > 0) {
-        const hashSection = window.location.hash.replace(/^#/, '');
-        if (hashSection && scrollSections.some((section) => section.dataset.scrollSection === hashSection)) {
-            setActiveSectionNav(hashSection);
+        if (syncHashNavigation(Boolean(options.shouldScroll))) {
             return;
         }
 
@@ -306,25 +322,77 @@ if (mobileProfileMenu) {
     });
 }
 
-updateActiveNavigation();
+updateCatalogScrollUI();
+updateActiveNavigation({ shouldScroll: true });
 updateMobileNavigationVisibility();
-arrangeProductCards();
 positionCategoryIndicator(getActiveCategoryPill(), true);
 
 if (document.fonts && typeof document.fonts.ready?.then === 'function') {
     document.fonts.ready.then(() => {
         positionCategoryIndicator(getActiveCategoryPill(), true);
+        updateCatalogScrollUI();
     });
 }
 
-window.addEventListener('hashchange', updateActiveNavigation);
+window.addEventListener('load', () => {
+    updateCatalogScrollUI();
+    if (scrollSections.length > 0 && window.location.hash) {
+        window.requestAnimationFrame(() => {
+            syncHashNavigation(true);
+        });
+    }
+});
+
+window.addEventListener('hashchange', () => updateActiveNavigation({ shouldScroll: true }));
 window.addEventListener('scroll', scheduleMobileNavigationVisibilityUpdate, { passive: true });
 window.addEventListener('resize', scheduleMobileNavigationVisibilityUpdate);
-window.addEventListener('resize', arrangeProductCards);
 window.addEventListener('resize', () => {
     positionCategoryIndicator(getActiveCategoryPill(), true);
     syncActiveSectionFromScroll();
+    scheduleCatalogScrollUIUpdate();
 });
+
+productGridViewport?.addEventListener('scroll', scheduleCatalogScrollUIUpdate, { passive: true });
+
+productGridViewport?.addEventListener('wheel', (event) => {
+    if (event.ctrlKey) {
+        return;
+    }
+
+    const maxScrollLeft = productGridViewport.scrollWidth - productGridViewport.clientWidth;
+    if (maxScrollLeft <= 1) {
+        return;
+    }
+
+    if (event.deltaX !== 0 && Math.abs(event.deltaX) >= Math.abs(event.deltaY)) {
+        return;
+    }
+
+    if (event.deltaY === 0) {
+        return;
+    }
+
+    event.preventDefault();
+
+    let delta = event.deltaY;
+    if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) {
+        delta *= 16;
+    } else if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) {
+        delta *= productGridViewport.clientHeight || 400;
+    }
+
+    if (typeof productGridViewport.scrollBy === 'function') {
+        productGridViewport.scrollBy({
+            left: delta * 1.2,
+            behavior: 'instant',
+        });
+    } else {
+        productGridViewport.scrollLeft += delta * 1.2;
+    }
+}, { passive: false });
+
+catalogPrevButton?.addEventListener('click', () => scrollCatalogByStep(-1));
+catalogNextButton?.addEventListener('click', () => scrollCatalogByStep(1));
 
 productGridViewport?.addEventListener('keydown', (event) => {
     if (event.target !== productGridViewport || !['ArrowLeft', 'ArrowRight'].includes(event.key)) {
@@ -388,9 +456,7 @@ handledAnchorLinks.forEach((link) => {
             event.preventDefault();
 
             const targetSectionId = resolveTargetSectionId(link, targetElement);
-            if (targetSectionId) {
-                lockProgrammaticScroll(targetSectionId);
-            }
+            lockProgrammaticScroll(targetSectionId);
 
             targetElement.scrollIntoView({
                 behavior: reducedMotionQuery.matches ? 'auto' : 'smooth',
@@ -611,7 +677,7 @@ function filterProducts() {
         emptyState.hidden = visibleProducts > 0;
     }
 
-    updateProductGridPages();
+    updateCatalogScrollUI();
     if (typeof window.duRefreshCustomerReveal === 'function') {
         window.duRefreshCustomerReveal(productGrid || document);
     }
@@ -626,6 +692,7 @@ searchInputs.forEach((input) => {
             }
         });
         filterProducts();
+        resetCatalogScrollLeft();
     });
 });
 
@@ -637,9 +704,7 @@ function applyCategoryFilterSmooth() {
 
     if (!productGrid || reducedMotionQuery.matches) {
         filterProducts();
-        if (productGridViewport) {
-            productGridViewport.scrollLeft = 0;
-        }
+        resetCatalogScrollLeft();
         return;
     }
 
@@ -649,10 +714,7 @@ function applyCategoryFilterSmooth() {
     categorySwitchTimer = window.setTimeout(() => {
         categorySwitchTimer = null;
         filterProducts();
-
-        if (productGridViewport) {
-            productGridViewport.scrollLeft = 0;
-        }
+        resetCatalogScrollLeft();
 
         productGrid.classList.remove('is-switching');
         productGrid.classList.add('is-entering');

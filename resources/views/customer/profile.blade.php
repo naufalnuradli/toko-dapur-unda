@@ -16,7 +16,13 @@
     <main class="page-main du-profile-page">
         <div class="main-content du-profile-container">
             <nav class="du-profile-breadcrumb" aria-label="Breadcrumb">
-                <a href="{{ route('home') }}">Kembali ke Beranda</a>
+                <a href="{{ route('home') }}" class="product-back-link">
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"
+                        aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                    <span>Kembali ke Beranda</span>
+                </a>
             </nav>
 
             <header class="du-profile-header">

@@ -48,6 +48,26 @@
             padding-right: 10px;
         }
 
+        .brand-lockup {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .brand-logo-cell {
+            width: 48px;
+            vertical-align: top;
+            padding-right: 8px;
+        }
+
+        .brand-logo-img {
+            display: block;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #ffffff;
+            border: 1px solid #edd2c7;
+        }
+
         .header-right {
             width: 44%;
             vertical-align: top;
@@ -361,6 +381,9 @@
         $totalItems = (int) $order->items->sum('quantity');
         $itemsSubtotal = (int) $order->items->sum('subtotal');
         $grandTotal = (int) ($order->total_amount ?? $itemsSubtotal);
+
+        $logoPath = public_path('images/dapurunda.webp');
+        $logoSrc = is_file($logoPath) ? $logoPath : null;
     @endphp
 
     <div class="receipt-container">
@@ -369,9 +392,20 @@
         <table class="header-table">
             <tr>
                 <td class="header-left">
-                    <h1 class="store-name">TOKO DAPUR UNDA</h1>
-                    <p class="store-tagline">Roti Segar &amp; Hangat Setiap Hari</p>
-                    <p class="store-contact">
+                    <table class="brand-lockup">
+                        <tr>
+                            @if ($logoSrc)
+                                <td class="brand-logo-cell">
+                                    <img src="{{ $logoSrc }}" alt="Dapur Unda Artisanal Bakery" class="brand-logo-img">
+                                </td>
+                            @endif
+                            <td style="vertical-align: top;">
+                                <h1 class="store-name">TOKO DAPUR UNDA</h1>
+                                <p class="store-tagline">Roti Segar &amp; Hangat Setiap Hari</p>
+                            </td>
+                        </tr>
+                    </table>
+                    <p class="store-contact" style="margin-top: 4px;">
                         Jl. Raden Benggali No. 1, Perumahan Taman Sindang (Eks Pabrik Es),<br>
                         Kec. Sindang, Indramayu 45222<br>
                         WhatsApp: 0895-8063-15757

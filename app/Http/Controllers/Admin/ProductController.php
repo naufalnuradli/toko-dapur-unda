@@ -140,6 +140,7 @@ class ProductController extends Controller
 
         $validated['slug'] = $this->uniqueSlug($validated['name']);
         $validated['image'] = $this->storeImage($image);
+        $validated = $this->normalizeDetailFields($validated);
 
         Product::query()->create($validated);
 
@@ -173,6 +174,8 @@ class ProductController extends Controller
         if ($image instanceof UploadedFile) {
             $validated['image'] = $this->storeImage($image);
         }
+
+        $validated = $this->normalizeDetailFields($validated);
 
         $product->update($validated);
 
@@ -254,5 +257,85 @@ class ProductController extends Controller
         if ($path !== null && str_starts_with($path, 'products/')) {
             Storage::disk('public')->delete($path);
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function normalizeDetailFields(array $validated): array
+    {
+        foreach (['description', 'storage', 'shelf_life', 'serving_suggestion'] as $field) {
+            if (array_key_exists($field, $validated)) {
+                $value = is_string($validated[$field]) ? trim($validated[$field]) : '';
+                $validated[$field] = $value !== '' ? $value : null;
+            }
+        }
+
+        if (array_key_exists('composition', $validated)) {
+            $validated['composition'] = $this->parseComposition(
+                is_string($validated['composition']) ? $validated['composition'] : null
+            );
+        }
+
+        if (array_key_exists('nutrition', $validated)) {
+            $validated['nutrition'] = $this->parseNutrition(
+                is_string($validated['nutrition']) ? $validated['nutrition'] : null
+            );
+        }
+
+        return $validated;
+    }
+
+    /**
+     * @return list<string>|null
+     */
+    private function parseComposition(?string $raw): ?array
+    {
+        if ($raw === null) {
+            return null;
+        }
+
+        $lines = preg_split('/\r\n|\r|\n/', $raw) ?: [];
+        $items = array_values(array_filter(
+            array_map('trim', $lines),
+            fn (string $line): bool => $line !== ''
+        ));
+
+        return $items !== [] ? $items : null;
+    }
+
+    /**
+     * @return array<string, string>|null
+     */
+    private function parseNutrition(?string $raw): ?array
+    {
+        if ($raw === null) {
+            return null;
+        }
+
+        $lines = preg_split('/\r\n|\r|\n/', $raw) ?: [];
+        $result = [];
+
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+            if ($trimmed === '') {
+                continue;
+            }
+
+            if (str_contains($trimmed, ':')) {
+                [$key, $value] = explode(':', $trimmed, 2);
+                $key = trim($key);
+                $value = trim($value);
+
+                if ($key !== '') {
+                    $result[$key] = $value !== '' ? $value : '-';
+                }
+            } else {
+                $result[$trimmed] = '-';
+            }
+        }
+
+        return $result !== [] ? $result : null;
     }
 }

@@ -18,6 +18,12 @@ class ThrottleCustomerLogin
         if (RateLimiter::tooManyAttempts($rateLimitKey, 5)) {
             $secondsUntilRetry = RateLimiter::availableIn($rateLimitKey);
 
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => "Terlalu banyak percobaan masuk. Silakan coba lagi dalam {$secondsUntilRetry} detik.",
+                ], 429)->header('Retry-After', (string) $secondsUntilRetry);
+            }
+
             return redirect()
                 ->route('login')
                 ->withErrors([

@@ -533,3 +533,26 @@
         justify-content: flex-end;
     }
 }
+
+@media (max-width: 820px) {
+    .du-notif-page {
+        min-height: 0;
+    }
+
+    .du-notif-dropdown {
+        position: fixed;
+        top: 68px;
+        right: 12px;
+        left: auto;
+        width: calc(100vw - 24px);
+        max-width: 360px;
+        max-height: calc(100vh - 156px);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .du-notif-dropdown-list {
+        max-height: none;
+        flex: 1 1 auto;
+    }
+}

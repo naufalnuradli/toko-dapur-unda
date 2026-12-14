@@ -55,7 +55,50 @@ class CustomerAuthController extends Controller
             return redirect()->route('admin.dashboard');
         }
 
-        return redirect()->intended(route('home'));
+        $intendedUrl = $request->session()->pull('url.intended');
+
+        if ($this->isSafeIntendedUrl($intendedUrl, $request)) {
+            return redirect()->to($intendedUrl);
+        }
+
+        return redirect()->route('home');
+    }
+
+    private function isSafeIntendedUrl(mixed $url, Request $request): bool
+    {
+        if (! is_string($url) || $url === '' || preg_match('/[\r\n\0]/', $url) === 1) {
+            return false;
+        }
+
+        if (preg_match('#^/(?![/\\\\])#', $url) === 1) {
+            return true;
+        }
+
+        $parsed = parse_url($url);
+        if (! is_array($parsed)) {
+            return false;
+        }
+
+        $scheme = strtolower((string) ($parsed['scheme'] ?? ''));
+        if (! in_array($scheme, ['http', 'https'], true)) {
+            return false;
+        }
+
+        if (isset($parsed['user']) || isset($parsed['pass'])) {
+            return false;
+        }
+
+        $targetHost = strtolower((string) ($parsed['host'] ?? ''));
+        if ($targetHost === '') {
+            return false;
+        }
+
+        $allowedHosts = array_filter([
+            strtolower($request->getHost()),
+            strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST)),
+        ], static fn (string $host): bool => $host !== '');
+
+        return in_array($targetHost, $allowedHosts, true);
     }
 
     public function create(): View

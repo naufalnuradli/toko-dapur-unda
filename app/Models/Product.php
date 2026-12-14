@@ -6,7 +6,20 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['name', 'slug', 'price', 'stock', 'image', 'category'])]
+#[Fillable([
+    'name',
+    'slug',
+    'price',
+    'stock',
+    'image',
+    'category',
+    'description',
+    'composition',
+    'nutrition',
+    'storage',
+    'shelf_life',
+    'serving_suggestion',
+])]
 class Product extends Model
 {
     use SoftDeletes;
@@ -20,6 +33,8 @@ class Product extends Model
         return [
             'price' => 'integer',
             'stock' => 'integer',
+            'composition' => 'array',
+            'nutrition' => 'array',
         ];
     }
 }

@@ -1,4 +1,3 @@
-const cartStorageKey = 'tokoDapurUndaCart';
 const productCatalog = Array.isArray(window.customerProductCatalog) ? window.customerProductCatalog : [];
 const productsBySlug = new Map(
     productCatalog
@@ -16,14 +15,6 @@ const checkoutButton = cartPage?.querySelector('[data-cart-checkout]');
 const cartToast = document.querySelector('[data-cart-toast]');
 let toastDismissTimer;
 let toastHideTimer;
-
-function getStorage() {
-    try {
-        return window.localStorage;
-    } catch {
-        return null;
-    }
-}
 
 function normalizeItems(items) {
     const normalizedItems = [];
@@ -53,56 +44,10 @@ function normalizeItems(items) {
     return normalizedItems;
 }
 
+let serverCartItems = normalizeItems(Array.isArray(window.customerInitialCart) ? window.customerInitialCart : []);
+
 function readCart() {
-    const storage = getStorage();
-    if (!storage) {
-        return { items: [], available: false, recovered: false };
-    }
-
-    let serializedCart;
-    try {
-        serializedCart = storage.getItem(cartStorageKey);
-    } catch {
-        return { items: [], available: false, recovered: false };
-    }
-
-    if (serializedCart === null) {
-        return { items: [], available: true, recovered: false };
-    }
-
-    let parsedCart;
-    try {
-        parsedCart = JSON.parse(serializedCart);
-    } catch {
-        try {
-            storage.removeItem(cartStorageKey);
-            return { items: [], available: true, recovered: true };
-        } catch {
-            return { items: [], available: false, recovered: true };
-        }
-    }
-
-    if (!Array.isArray(parsedCart)) {
-        try {
-            storage.removeItem(cartStorageKey);
-            return { items: [], available: true, recovered: true };
-        } catch {
-            return { items: [], available: false, recovered: true };
-        }
-    }
-
-    const items = normalizeItems(parsedCart);
-    if (JSON.stringify(items) !== serializedCart) {
-        try {
-            storage.setItem(cartStorageKey, JSON.stringify(items));
-        } catch {
-            return { items, available: false, recovered: true };
-        }
-
-        return { items, available: true, recovered: true };
-    }
-
-    return { items, available: true, recovered: false };
+    return { items: serverCartItems, available: true, recovered: false };
 }
 
 function formatCurrency(amount) {
@@ -147,124 +92,110 @@ function notifyCartChanged(items) {
     window.dispatchEvent(new Event('customer-cart:updated'));
 }
 
-function writeCart(items) {
-    const storage = getStorage();
-    if (!storage) {
-        return false;
-    }
-
-    const normalizedItems = normalizeItems(items);
-    try {
-        storage.setItem(cartStorageKey, JSON.stringify(normalizedItems));
-    } catch {
-        return false;
-    }
-
-    notifyCartChanged(normalizedItems);
+function setItems(items) {
+    serverCartItems = normalizeItems(Array.isArray(items) ? items : []);
+    notifyCartChanged(serverCartItems);
 
     return true;
 }
 
-function addItem(slug, requestedQuantity) {
-    const product = productsBySlug.get(slug);
-    if (!product || !Number.isSafeInteger(requestedQuantity) || requestedQuantity < 1) {
-        return { success: false, message: 'Produk atau jumlah yang dipilih tidak valid.' };
-    }
-
-    if (product.stock_quantity < 1) {
-        return { success: false, message: 'Produk sedang habis dan tidak dapat ditambahkan.' };
-    }
-
-    const cart = readCart();
-    if (!cart.available) {
-        return { success: false, message: 'Keranjang tidak dapat disimpan. Periksa pengaturan penyimpanan browser Anda.' };
-    }
-
-    const existingItem = cart.items.find((item) => item.slug === slug);
-    const currentQuantity = existingItem?.quantity ?? 0;
-    const quantityToAdd = Math.min(requestedQuantity, product.stock_quantity - currentQuantity);
-
-    if (quantityToAdd < 1) {
-        return { success: false, message: `Stok ${product.name} sudah mencapai batas yang tersedia (${product.stock_quantity} pcs).` };
-    }
-
-    const nextItems = existingItem
-        ? cart.items.map((item) => (
-            item.slug === slug ? { ...item, quantity: currentQuantity + quantityToAdd } : item
-        ))
-        : [...cart.items, { slug, quantity: quantityToAdd }];
-
-    if (!writeCart(nextItems)) {
-        return { success: false, message: 'Keranjang tidak dapat disimpan. Periksa ruang penyimpanan browser Anda.' };
-    }
-
-    const capped = quantityToAdd < requestedQuantity;
-
-    return {
-        success: true,
-        message: capped
-            ? `${product.name} ditambahkan sebanyak ${quantityToAdd} pcs. Jumlah disesuaikan dengan stok yang tersedia.`
-            : `${product.name} berhasil ditambahkan ke keranjang (jumlah: ${quantityToAdd}).`,
-    };
+function getCsrfToken() {
+    return window.customerAuthState?.csrfToken
+        || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+        || '';
 }
 
-function updateQuantity(slug, requestedQuantity) {
+async function requestUpdateQuantity(slug, requestedQuantity) {
     const product = productsBySlug.get(slug);
     if (!product || !Number.isSafeInteger(requestedQuantity)) {
         return { success: false, message: 'Jumlah produk tidak valid.' };
-    }
-
-    const cart = readCart();
-    if (!cart.available) {
-        return { success: false, message: 'Keranjang tidak dapat dibaca dari penyimpanan browser.' };
-    }
-
-    const existingItem = cart.items.find((item) => item.slug === slug);
-    if (!existingItem) {
-        return { success: false, message: 'Produk tidak ditemukan di keranjang.' };
     }
 
     if (requestedQuantity < 1) {
         return { success: false, message: 'Jumlah minimal 1. Gunakan tombol Hapus untuk mengeluarkan produk.' };
     }
 
-    const quantity = Math.min(requestedQuantity, product.stock_quantity);
-    const updatedItems = cart.items.map((item) => (
-        item.slug === slug ? { ...item, quantity } : item
-    ));
+    try {
+        const response = await fetch(window.customerAuthState?.cartUpdateUrl || '/keranjang/item', {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': getCsrfToken(),
+            },
+            body: JSON.stringify({ slug, quantity: requestedQuantity }),
+        });
 
-    if (!writeCart(updatedItems)) {
-        return { success: false, message: 'Perubahan jumlah tidak dapat disimpan.' };
+        if (response.status === 401) {
+            openGuestLoginModal();
+
+            return { success: false, guestBlocked: true, message: '' };
+        }
+
+        const payload = await response.json().catch(() => ({}));
+        if (Array.isArray(payload.items)) {
+            setItems(payload.items);
+        }
+
+        if (!response.ok) {
+            return {
+                success: false,
+                message: payload.message || 'Perubahan jumlah tidak dapat disimpan.',
+            };
+        }
+
+        return {
+            success: true,
+            capped: Boolean(payload.capped),
+            message: payload.message || `Jumlah ${product.name} diperbarui.`,
+        };
+    } catch {
+        return { success: false, message: 'Gagal memperbarui jumlah produk. Silakan coba lagi.' };
     }
-
-    return {
-        success: true,
-        message: requestedQuantity > product.stock_quantity
-            ? `Jumlah ${product.name} dibatasi sesuai stok, yaitu ${product.stock_quantity} pcs.`
-            : `Jumlah ${product.name} diperbarui menjadi ${quantity}.`,
-    };
 }
 
-function removeItem(slug) {
-    const cart = readCart();
-    if (!cart.available) {
-        return { success: false, message: 'Keranjang tidak dapat dibaca dari penyimpanan browser.' };
-    }
+async function requestRemoveItem(slug) {
+    try {
+        const response = await fetch(window.customerAuthState?.cartRemoveUrl || '/keranjang/item', {
+            method: 'DELETE',
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': getCsrfToken(),
+            },
+            body: JSON.stringify({ slug }),
+        });
 
-    const product = productsBySlug.get(slug);
-    const remainingItems = cart.items.filter((item) => item.slug !== slug);
-    if (remainingItems.length === cart.items.length) {
-        return { success: false, message: 'Produk tidak ditemukan di keranjang.' };
-    }
+        if (response.status === 401) {
+            openGuestLoginModal();
 
-    if (!writeCart(remainingItems)) {
-        return { success: false, message: 'Produk tidak dapat dihapus dari keranjang.' };
-    }
+            return { success: false, guestBlocked: true, message: '' };
+        }
 
-    return { success: true, message: `${product?.name ?? 'Produk'} dihapus dari keranjang.` };
+        const payload = await response.json().catch(() => ({}));
+        if (Array.isArray(payload.items)) {
+            setItems(payload.items);
+        }
+
+        if (!response.ok) {
+            return {
+                success: false,
+                message: payload.message || 'Produk tidak dapat dihapus dari keranjang.',
+            };
+        }
+
+        return {
+            success: true,
+            message: payload.message || 'Produk dihapus dari keranjang.',
+        };
+    } catch {
+        return { success: false, message: 'Gagal menghapus produk dari keranjang. Silakan coba lagi.' };
+    }
 }
 
-function commitCartQuantity(input) {
+async function commitCartQuantity(input) {
     const item = input.closest('[data-cart-item]');
     const product = productsBySlug.get(item?.dataset.cartItem);
     if (!item?.isConnected || !product) {
@@ -275,7 +206,7 @@ function commitCartQuantity(input) {
     const requestedQuantity = Number.isSafeInteger(parsedQuantity) ? parsedQuantity : 1;
     const quantity = Math.min(product.stock_quantity, Math.max(1, requestedQuantity));
     const quantityWasCapped = requestedQuantity > product.stock_quantity;
-    const result = updateQuantity(item.dataset.cartItem, quantity);
+    const result = await requestUpdateQuantity(item.dataset.cartItem, quantity);
 
     if (!result.success) {
         const currentItem = readCart().items.find((cartItem) => cartItem.slug === item.dataset.cartItem);
@@ -285,7 +216,7 @@ function commitCartQuantity(input) {
         return;
     }
 
-    showCartStatus(quantityWasCapped ? result.message : '');
+    showCartStatus(quantityWasCapped || result.capped ? result.message : '');
 }
 
 function showCartStatus(message) {
@@ -492,8 +423,54 @@ function closeActiveOrderModal() {
     modal.hidden = true;
 }
 
+let logoutModalTrigger = null;
+
+function openLogoutConfirmModal(trigger = null) {
+    const modal = document.getElementById('duLogoutConfirmModal');
+    if (!modal) {
+        return;
+    }
+
+    const openMobileMenu = document.querySelector('.mobile-profile-menu[open]');
+    if (openMobileMenu) {
+        openMobileMenu.removeAttribute('open');
+    }
+
+    logoutModalTrigger = trigger instanceof HTMLElement ? trigger : null;
+    modal.hidden = false;
+
+    const cancelButton = modal.querySelector('[data-logout-modal-close]');
+    if (cancelButton instanceof HTMLElement) {
+        cancelButton.focus();
+    }
+}
+
+function closeLogoutConfirmModal() {
+    const modal = document.getElementById('duLogoutConfirmModal');
+    if (!modal) {
+        return;
+    }
+
+    modal.hidden = true;
+    if (logoutModalTrigger && logoutModalTrigger.isConnected) {
+        logoutModalTrigger.focus();
+    }
+    logoutModalTrigger = null;
+}
+
 document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) {
+        return;
+    }
+
+    const logoutOpenTrigger = event.target.closest('[data-logout-modal-open]');
+    if (logoutOpenTrigger) {
+        openLogoutConfirmModal(logoutOpenTrigger);
+        return;
+    }
+
+    if (event.target.closest('[data-logout-modal-close]')) {
+        closeLogoutConfirmModal();
         return;
     }
 
@@ -516,6 +493,12 @@ document.addEventListener('click', (event) => {
     const activeOrderModal = document.getElementById('duActiveOrderModal');
     if (activeOrderModal && !activeOrderModal.hidden && event.target === activeOrderModal) {
         closeActiveOrderModal();
+        return;
+    }
+
+    const logoutModal = document.getElementById('duLogoutConfirmModal');
+    if (logoutModal && !logoutModal.hidden && event.target === logoutModal) {
+        closeLogoutConfirmModal();
     }
 });
 
@@ -533,6 +516,11 @@ document.addEventListener('keydown', (event) => {
     if (activeOrderModal && !activeOrderModal.hidden) {
         closeActiveOrderModal();
     }
+
+    const logoutModal = document.getElementById('duLogoutConfirmModal');
+    if (logoutModal && !logoutModal.hidden) {
+        closeLogoutConfirmModal();
+    }
 });
 
 async function requestAddItem(slug, requestedQuantity) {
@@ -544,17 +532,13 @@ async function requestAddItem(slug, requestedQuantity) {
     }
 
     try {
-        const csrfToken = authState.csrfToken
-            || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
-            || '';
-
         const response = await fetch(authState.cartAddUrl || '/keranjang/tambah', {
             method: 'POST',
             credentials: 'same-origin',
             headers: {
                 Accept: 'application/json',
                 'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
+                'X-CSRF-TOKEN': getCsrfToken(),
             },
             body: JSON.stringify({ slug, quantity: requestedQuantity }),
         });
@@ -565,38 +549,45 @@ async function requestAddItem(slug, requestedQuantity) {
             return { success: false, guestBlocked: true, message: '' };
         }
 
+        const payload = await response.json().catch(() => ({}));
+
         if (!response.ok) {
-            let errorMessage = 'Tidak dapat menambahkan produk ke keranjang.';
-            try {
-                const payload = await response.json();
-                if (response.status === 422 && payload?.code === 'ACTIVE_ORDER_EXISTS') {
-                    openActiveOrderModal({
-                        orderCode: payload.order_code || payload.active_order_code || '',
-                        orderUrl: payload.order_url || payload.active_order_url || authState.ordersUrl || '/pesanan',
-                    });
+            if (response.status === 422 && payload?.code === 'ACTIVE_ORDER_EXISTS') {
+                openActiveOrderModal({
+                    orderCode: payload.order_code || payload.active_order_code || '',
+                    orderUrl: payload.order_url || payload.active_order_url || authState.ordersUrl || '/pesanan',
+                });
 
-                    return { success: false, guestBlocked: false, activeOrderBlocked: true, message: '' };
-                }
-
-                if (typeof payload?.message === 'string' && payload.message.trim() !== '') {
-                    errorMessage = payload.message;
-                }
-            } catch {
-                // Keep fallback message when response body is not JSON.
+                return { success: false, guestBlocked: false, activeOrderBlocked: true, message: '' };
             }
 
-            return { success: false, guestBlocked: false, activeOrderBlocked: false, message: errorMessage };
+            if (Array.isArray(payload?.items)) {
+                setItems(payload.items);
+            }
+
+            return {
+                success: false,
+                guestBlocked: false,
+                activeOrderBlocked: false,
+                message: (typeof payload?.message === 'string' && payload.message.trim() !== '')
+                    ? payload.message
+                    : 'Tidak dapat menambahkan produk ke keranjang.',
+            };
         }
+
+        if (Array.isArray(payload?.items)) {
+            setItems(payload.items);
+        }
+
+        triggerCartBadgePop();
+
+        return {
+            success: true,
+            message: payload.message || 'Produk berhasil ditambahkan ke keranjang.',
+        };
     } catch {
         return { success: false, guestBlocked: false, message: 'Gagal memeriksa status keranjang. Silakan coba lagi.' };
     }
-
-    const result = addItem(slug, requestedQuantity);
-    if (result.success) {
-        triggerCartBadgePop();
-    }
-
-    return result;
 }
 
 const initialCart = readCart();
@@ -621,7 +612,7 @@ document.addEventListener('click', async (event) => {
     showToast(result.message, result.success ? 'success' : 'error');
 });
 
-cartItemList?.addEventListener('click', (event) => {
+cartItemList?.addEventListener('click', async (event) => {
     if (!(event.target instanceof Element)) {
         return;
     }
@@ -633,32 +624,35 @@ cartItemList?.addEventListener('click', (event) => {
     }
 
     const slug = item.dataset.cartItem;
-    let result;
-    let nextQuantity;
 
     if (button.dataset.cartAction === 'remove') {
-        removeItem(slug);
+        const removeResult = await requestRemoveItem(slug);
+        if (!removeResult.success) {
+            showCartStatus(removeResult.message);
+        } else {
+            showCartStatus('');
+        }
 
         return;
-    } else {
-        const input = item.querySelector('[data-cart-quantity]');
-        const currentQuantity = Number(input.value) || 1;
-        nextQuantity = button.dataset.cartAction === 'increase'
-            ? currentQuantity + 1
-            : currentQuantity - 1;
-        result = updateQuantity(slug, nextQuantity);
     }
 
-    const product = productsBySlug.get(slug);
-    const quantityWasCapped = button.dataset.cartAction === 'increase'
-        && product
-        && nextQuantity > product.stock_quantity;
+    const input = item.querySelector('[data-cart-quantity]');
+    const currentQuantity = Number(input.value) || 1;
+    const nextQuantity = button.dataset.cartAction === 'increase'
+        ? currentQuantity + 1
+        : currentQuantity - 1;
 
     if (button.dataset.cartAction === 'decrease' && nextQuantity < 1) {
         return;
     }
 
-    if (!result.success || quantityWasCapped) {
+    const result = await requestUpdateQuantity(slug, nextQuantity);
+    const product = productsBySlug.get(slug);
+    const quantityWasCapped = button.dataset.cartAction === 'increase'
+        && product
+        && nextQuantity > product.stock_quantity;
+
+    if (!result.success || quantityWasCapped || result.capped) {
         showCartStatus(result.message);
     } else {
         showCartStatus('');
@@ -773,15 +767,6 @@ checkoutButton?.addEventListener('click', () => {
 });
 
 window.addEventListener('customer-cart:updated', () => renderCart());
-window.addEventListener('storage', (event) => {
-    if (event.key !== cartStorageKey && event.key !== null) {
-        return;
-    }
-
-    const cart = readCart();
-    updateCartBadge(cart.items);
-    renderCart(cart);
-});
 
 if (cartPage) {
     renderCart(initialCart);
@@ -795,10 +780,11 @@ if (window.duActiveOrderModalFlash && typeof window.duActiveOrderModalFlash === 
 }
 
 window.CustomerCart = {
-    addItem,
+    readCart,
+    setItems,
     requestAddItem,
-    updateQuantity,
-    removeItem,
+    updateQuantity: requestUpdateQuantity,
+    removeItem: requestRemoveItem,
     showToast,
     openGuestLoginModal,
     closeGuestLoginModal,

@@ -2,8 +2,17 @@
     <div class="footer-content">
         <div class="footer-columns">
             <section class="footer-about" data-reveal data-reveal-delay="0">
-                <a class="footer-brand" href="{{ route('home') }}">Dapur Unda</a>
-                <p class="brand-tagline">Artisanal Bakery</p>
+                <a class="footer-brand-header" href="{{ route('home') }}">
+                    <img
+                        src="{{ asset('images/dapurunda.webp') }}"
+                        alt="Dapur Unda Artisanal Bakery"
+                        class="footer-brand-logo"
+                    >
+                    <span class="footer-brand-text">
+                        <span class="footer-brand">Dapur Unda</span>
+                        <span class="brand-tagline">Artisanal Bakery</span>
+                    </span>
+                </a>
                 <p class="footer-description">Kudapan dan roti harian dengan adonan fermentasi alami, bahan pilihan
                     tanpa pengawet. Tersedia hangat setiap hari untuk dinikmati bersama keluarga.</p>
             </section>

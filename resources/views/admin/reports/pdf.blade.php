@@ -42,6 +42,30 @@
             padding-bottom: 10px;
         }
 
+        .brand-lockup {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .brand-lockup td {
+            vertical-align: top;
+            padding-bottom: 0;
+        }
+
+        .brand-logo-cell {
+            width: 52px;
+            padding-right: 10px;
+        }
+
+        .brand-logo-img {
+            display: block;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background-color: #ffffff;
+            border: 1px solid #edd2c7;
+        }
+
         .store-name {
             margin: 0 0 2px;
             font-size: 15px;
@@ -189,14 +213,29 @@
     </style>
 </head>
 <body>
+    @php
+        $logoPath = public_path('images/dapurunda.webp');
+        $logoSrc = is_file($logoPath) ? $logoPath : null;
+    @endphp
     <div class="top-accent-bar"></div>
 
     <table class="letterhead">
         <tr>
             <td style="width: 55%;">
-                <p class="store-name">TOKO DAPUR UNDA</p>
-                <p class="store-tagline">Roti Hangat &amp; Sajian Rumahan Terpercaya</p>
-                <p class="store-meta">Dokumen Resmi Administrasi Penjualan Outlet</p>
+                <table class="brand-lockup">
+                    <tr>
+                        @if ($logoSrc)
+                            <td class="brand-logo-cell">
+                                <img src="{{ $logoSrc }}" alt="Dapur Unda Artisanal Bakery" class="brand-logo-img">
+                            </td>
+                        @endif
+                        <td>
+                            <p class="store-name">TOKO DAPUR UNDA</p>
+                            <p class="store-tagline">Roti Hangat &amp; Sajian Rumahan Terpercaya</p>
+                            <p class="store-meta">Dokumen Resmi Administrasi Penjualan Outlet</p>
+                        </td>
+                    </tr>
+                </table>
             </td>
             <td class="doc-heading" style="width: 45%;">
                 <p class="doc-title">LAPORAN PENJUALAN</p>
