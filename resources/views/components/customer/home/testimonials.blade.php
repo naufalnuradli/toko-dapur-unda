@@ -40,6 +40,8 @@
                                                 src="{{ $testimonial->user->avatar_url }}"
                                                 alt="{{ $customerName }}"
                                                 class="du-review-avatar-img"
+                                                width="44"
+                                                height="44"
                                                 loading="lazy"
                                                 decoding="async"
                                             >

@@ -19,7 +19,7 @@
                     class="landing-card du-category-card group overflow-hidden text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7f2500]"
                     type="button" data-category="{{ $category['slug'] }}" data-featured-category data-reveal data-reveal-delay="{{ ($loop->index % 4) * 60 }}" aria-pressed="false">
                     <img class="h-36 w-full object-cover transition duration-300 group-hover:scale-[1.02] sm:h-40"
-                        src="{{ $category['image_url'] }}" alt="" loading="lazy" decoding="async">
+                        src="{{ $category['image_url'] }}" alt="" width="320" height="160" loading="lazy" decoding="async">
                     <span class="flex items-center justify-between gap-3 p-4">
                         <span>
                             <span class="block font-semibold text-stone-900">{{ $category['name'] }}</span>

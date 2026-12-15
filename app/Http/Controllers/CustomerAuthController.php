@@ -57,11 +57,18 @@ class CustomerAuthController extends Controller
 
         $intendedUrl = $request->session()->pull('url.intended');
 
-        if ($this->isSafeIntendedUrl($intendedUrl, $request)) {
+        if ($this->isSafeIntendedUrl($intendedUrl, $request) && ! $this->isAdminPath($intendedUrl)) {
             return redirect()->to($intendedUrl);
         }
 
         return redirect()->route('home');
+    }
+
+    private function isAdminPath(string $url): bool
+    {
+        $path = strtolower((string) (parse_url($url, PHP_URL_PATH) ?? ''));
+
+        return $path === '/admin' || str_starts_with($path, '/admin/');
     }
 
     private function isSafeIntendedUrl(mixed $url, Request $request): bool

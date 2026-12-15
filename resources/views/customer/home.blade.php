@@ -77,7 +77,7 @@
 
                 <label class="search-field catalog-search">
                     <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
-                    <input type="search" placeholder="Cari nama roti..." aria-label="Cari nama roti" data-product-search>
+                    <input id="catalog-product-search" name="q" type="search" placeholder="Cari nama roti..." aria-label="Cari nama roti" data-product-search>
                 </label>
             </section>
 
@@ -120,7 +120,7 @@
                         data-product-url="{{ route('products.show', ['slug' => $product->slug]) }}"
                     >
                         <div class="product-image">
-                            <img src="{{ $imageUrl }}" alt="{{ $product->name }}" loading="lazy" decoding="async">
+                            <img src="{{ $imageUrl }}" alt="{{ $product->name }}" width="400" height="300" loading="lazy" decoding="async">
                             <div class="product-image-badges">
                                 <span class="stock-badge {{ $stockState }}">
                                     <span class="stock-dot" aria-hidden="true"></span>

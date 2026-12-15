@@ -104,21 +104,6 @@
                                 Bayar dengan BRI Virtual Account
                             </a>
                         </div>
-                    @elseif (
-                            $order->payment_status === \App\Models\Order::PAYMENT_STATUS_PENDING
-                            && $order->snap_token !== null
-                            && $order->payment_expires_at?->isFuture()
-                        )
-                        <div class="checkout-note" data-snap-payment data-snap-token="{{ $order->snap_token }}">
-                            <p>Selesaikan pembayaran dalam 15 menit. Jika pembayaran tidak selesai tepat waktu, pesanan dibatalkan
-                                dan stok dilepas.</p>
-                            <p>Batas pembayaran:
-                                <strong>{{ $order->payment_expires_at->timezone('Asia/Jakarta')->format('d M Y, H:i') }}
-                                    WIB</strong>.</p>
-                            <button class="button button-primary checkout-submit" type="button" data-snap-pay>
-                                Bayar sekarang
-                            </button>
-                        </div>
                     @else
                         <p class="checkout-note">
                             @if ($order->payment_status === \App\Models\Order::PAYMENT_STATUS_PAID)
@@ -290,16 +275,5 @@
 @endsection
 
 @push('scripts')
-    @if (
-            $order
-            && $order->payment_method !== 'cash'
-            && $order->payment_status === \App\Models\Order::PAYMENT_STATUS_PENDING
-            && $order->snap_token !== null
-            && $order->payment_expires_at?->isFuture()
-        )
-        <script
-            src="{{ config('services.midtrans.is_production') ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}"
-            data-client-key="{{ config('services.midtrans.client_key') }}" defer></script>
-    @endif
     <script src="{{ asset('js/customer-checkout.js') }}" defer></script>
 @endpush

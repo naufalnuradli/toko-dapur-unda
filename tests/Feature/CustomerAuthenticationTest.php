@@ -255,6 +255,58 @@ class CustomerAuthenticationTest extends TestCase
         $this->assertAuthenticated();
     }
 
+    public function test_customer_logging_in_after_visiting_admin_route_is_redirected_to_home_instead_of_403(): void
+    {
+        $user = $this->createCustomer();
+
+        $this->get(route('admin.dashboard'))
+            ->assertRedirect(route('login'));
+
+        $response = $this->postLogin([
+            'email' => 'customer@example.test',
+            'password' => 'CorrectPassword!2026',
+        ]);
+
+        $response
+            ->assertRedirect(route('home'))
+            ->assertSessionMissing('url.intended');
+        $this->assertAuthenticatedAs($user, 'web');
+
+        $this->get(route('home'))->assertOk();
+    }
+
+    public function test_customer_logging_in_with_nested_admin_intended_url_is_redirected_to_home(): void
+    {
+        $user = $this->createCustomer();
+        $this->withSession(['url.intended' => route('admin.orders.index')]);
+
+        $response = $this->postLogin([
+            'email' => 'customer@example.test',
+            'password' => 'CorrectPassword!2026',
+        ]);
+
+        $response
+            ->assertRedirect(route('home'))
+            ->assertSessionMissing('url.intended');
+        $this->assertAuthenticatedAs($user, 'web');
+    }
+
+    public function test_customer_logging_in_with_valid_customer_intended_url_is_redirected_there(): void
+    {
+        $user = $this->createCustomer();
+        $this->withSession(['url.intended' => route('orders.index')]);
+
+        $response = $this->postLogin([
+            'email' => 'customer@example.test',
+            'password' => 'CorrectPassword!2026',
+        ]);
+
+        $response
+            ->assertRedirect(route('orders.index'))
+            ->assertSessionMissing('url.intended');
+        $this->assertAuthenticatedAs($user, 'web');
+    }
+
     public function test_password_is_not_refilled_after_failed_login(): void
     {
         $password = 'WrongPassword!2026';

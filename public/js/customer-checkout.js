@@ -220,40 +220,6 @@ function displayValidationErrors(errors) {
     });
 }
 
-function openSnapPayment() {
-    const payment = document.querySelector('[data-snap-payment]');
-    const button = payment?.querySelector('[data-snap-pay]');
-
-    if (!payment || !button) {
-        return;
-    }
-
-    button.addEventListener('click', () => {
-        if (!window.snap || typeof window.snap.pay !== 'function') {
-            showCheckoutFeedback('Jendela pembayaran belum siap. Muat ulang halaman dan coba kembali.');
-
-            return;
-        }
-
-        window.snap.pay(payment.dataset.snapToken, {
-            onSuccess: () => {
-                showCheckoutFeedback('Pembayaran diterima. Status pesanan akan diperbarui setelah konfirmasi Midtrans.', false);
-                window.setTimeout(() => window.location.reload(), 1500);
-            },
-            onPending: () => {
-                showCheckoutFeedback('Pembayaran menunggu penyelesaian. Status akan diperbarui otomatis.', false);
-                window.setTimeout(() => window.location.reload(), 1500);
-            },
-            onError: () => {
-                showCheckoutFeedback('Pembayaran belum berhasil. Anda dapat mencoba kembali selama batas pembayaran belum berakhir.');
-            },
-            onClose: () => {
-                showCheckoutFeedback('Jendela pembayaran ditutup. Pesanan tetap menunggu pembayaran.');
-            },
-        });
-    });
-}
-
 document.querySelectorAll('[data-payment-option] input').forEach((input) => {
     input.addEventListener('change', () => {
         document.querySelectorAll('[data-payment-option]').forEach((option) => {
@@ -286,8 +252,6 @@ if (orderSuccess) {
         window.CustomerCart?.setItems?.([]);
         showCheckoutFeedback('Keranjang telah dikosongkan setelah pesanan berhasil dibuat.', false);
     }
-
-    openSnapPayment();
 }
 
 if (checkoutForm) {

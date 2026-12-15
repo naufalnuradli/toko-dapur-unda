@@ -11,14 +11,20 @@
         $normalized === 'qris' => [
             'src' => 'images/payments/qris.svg',
             'label' => 'QRIS',
+            'width' => 300,
+            'height' => 111,
         ],
         in_array($normalized, ['bri_va', 'bri', 'bri virtual account', 'transfer bri'], true) => [
             'src' => 'images/payments/bri.svg',
             'label' => 'BRI Virtual Account',
+            'width' => 512,
+            'height' => 192,
         ],
         in_array($normalized, ['tunai', 'cash', 'cod', 'tunai_di_toko', 'tunai di toko'], true) => [
             'src' => 'images/payments/tunai.svg',
             'label' => 'Tunai',
+            'width' => 64,
+            'height' => 44,
         ],
         default => null,
     };
@@ -32,6 +38,8 @@
             src="{{ asset($meta['src']) }}"
             alt="{{ $meta['label'] }}"
             title="{{ $meta['label'] }}"
+            width="{{ $meta['width'] }}"
+            height="{{ $meta['height'] }}"
             loading="lazy"
             decoding="async"
         >
